@@ -197,10 +197,7 @@ pip install -r requirements.txt
 ```bash
 python api.py
 ```
-
-The Flask API is available at:
-
-http://localhost:5001
+The Flask backend runs locally on port `5001`.
 
 ### Launch the Dashboard
 
