@@ -7,29 +7,34 @@
 ![Three.js](https://img.shields.io/badge/Three.js-000000?logo=three.js)
 ![SHAP](https://img.shields.io/badge/Explainable%20AI-SHAP-blue)
 
-EarthQ is an interactive machine learning platform for earthquake magnitude estimation and seismic data exploration using the [Stanford Earthquake Dataset (STEAD)](https://github.com/smousavi05/STEAD).
+## Project Overview
 
-The project combines seismic waveform feature engineering, gradient-boosted regression models, explainable AI, a Flask REST API and an interactive 3D visualization dashboard.
+EarthQ is a machine learning platform designed for earthquake magnitude estimation and interactive seismic data exploration.
+
+The platform combines seismic waveform analysis, advanced feature engineering, gradient-boosted regression models, explainable AI and an interactive 3D visualization dashboard.
+
+Built using the Stanford Earthquake Dataset (STEAD), EarthQ integrates a trained LightGBM regression model with a Flask REST API and real-time seismic event monitoring through the United States Geological Survey (USGS).
 
 ## Key Features
 
-- Seismic waveform analysis and feature engineering.
-- 77 features extracted from seismic data.
+- Seismic waveform preprocessing and feature extraction.
+- 77 model features derived from seismic signal characteristics.
 - Comparative evaluation of LightGBM, CatBoost and XGBoost.
 - Hyperparameter optimization using RandomizedSearchCV.
-- Model explainability using SHAP.
-- Interactive 3D globe with seismic station visualization.
+- Model interpretability through SHAP analysis.
+- Interactive 3D globe and seismic station visualization.
 - Real-time earthquake event monitoring through USGS.
-- Station-based magnitude estimation through a Flask REST API.
-- Interactive discovery mode for exploring seismology concepts.
+- Station-based earthquake magnitude estimation.
+- Interactive discovery mode for seismic and geological exploration.
+- REST API integration for model inference.
 
 ## Application Preview
 
-### Interactive Dashboard
+### Interactive Seismic Dashboard
 
 ![EarthQ Dashboard](docs/screenshots/dashboard.png)
 
-### Magnitude Estimation
+### Earthquake Magnitude Estimation
 
 ![EarthQ Prediction](docs/screenshots/prediction.png)
 
@@ -42,7 +47,7 @@ The project combines seismic waveform feature engineering, gradient-boosted regr
 ```mermaid
 flowchart TD
     A[STEAD Seismic Dataset] --> B[Data Preprocessing]
-    B --> C[Waveform Feature Extraction]
+    B --> C[Feature Engineering]
     C --> D[Dataset Balancing]
     D --> E[Model Training]
     E --> F[XGBoost]
@@ -51,112 +56,203 @@ flowchart TD
     F --> I[Model Evaluation]
     G --> I
     H --> I
-    I --> J[LightGBM Optimization]
-    J --> K[Trained Model]
+    I --> J[Hyperparameter Optimization]
+    J --> K[Optimized LightGBM Model]
     K --> L[Flask REST API]
     L --> M[Interactive 3D Dashboard]
-    N[USGS Earthquake Feed] --> M
-    J --> O[SHAP Explainability]
+    N[USGS Earthquake Feed] --> L
+    K --> O[SHAP Explainability]
 ```
 
-## Project Scope
+## Dataset and Feature Engineering
 
-EarthQ is an academic machine learning project designed to estimate earthquake magnitude from previously extracted seismic waveform features. It is not a system for forecasting future earthquakes or providing emergency alerts.
+EarthQ uses the [Stanford Earthquake Dataset (STEAD)](https://github.com/smousavi05/STEAD), a seismic dataset containing earthquake waveform recordings and associated metadata.
 
-## What is in this folder
+### Data Preparation
 
-```
-earthQ/
-├── README.md                  ← you are here
-├── requirements.txt           ← packages for the API + dashboard
-├── requirements-notebook.txt  ← extra packages to re-run the notebook
-├── api.py                     ← Flask backend (loads the model, serves predictions)
-├── dashboard.html             ← frontend – open it in a browser
-├── data_preview.json          ← station list/metadata used by the API and embedded in the dashboard
+- 70,556 earthquake records after magnitude filtering.
+- Magnitude range: 2.5–6.5.
+- Balanced dataset of 456 samples across three magnitude categories.
+- 152 samples per magnitude category.
+- Stratified training, validation and testing split of 70%, 15% and 15%.
+
+### Feature Engineering
+
+The feature engineering pipeline generates 77 model features representing different characteristics of seismic waveforms:
+
+- Statistical waveform properties.
+- Frequency-band energy measurements.
+- Signal-to-noise ratio (SNR).
+- Seismic distance measurements.
+- P-wave and S-wave arrival time differences.
+- Physics-informed feature combinations.
+
+## Machine Learning Methodology
+
+The magnitude estimation task is formulated as a supervised regression problem.
+
+Three gradient-boosting algorithms were evaluated:
+
+- LightGBM
+- CatBoost
+- XGBoost
+
+Model selection was based on Mean Absolute Error (MAE), Root Mean Squared Error (RMSE) and the coefficient of determination (R²).
+
+LightGBM was selected based on its lowest MAE and subsequently optimized using RandomizedSearchCV.
+
+The trained model is integrated into the Flask backend for inference using pre-extracted seismic waveform features.
+
+## Model Performance
+
+| Model | MAE | RMSE | R² |
+|---|---:|---:|---:|
+| **LightGBM** | **0.328** | 0.435 | 0.877 |
+| CatBoost | 0.338 | **0.428** | **0.881** |
+| XGBoost | 0.341 | 0.437 | 0.875 |
+
+LightGBM achieved the lowest mean absolute error of 0.328 magnitude units during comparative model evaluation.
+
+These results were obtained using the balanced STEAD subset. Evaluation across larger and more diverse seismic datasets represents an opportunity for further validation and improved generalization.
+
+## Explainable AI
+
+SHAP (SHapley Additive exPlanations) is used to analyze feature contributions and improve the interpretability of model predictions.
+
+The explainability component provides insights into the relationship between seismic waveform characteristics and estimated earthquake magnitudes.
+
+## Technology Stack
+
+| Component | Technologies |
+|---|---|
+| Programming | Python, JavaScript |
+| Machine Learning | LightGBM, XGBoost, CatBoost, Scikit-learn |
+| Data Processing | NumPy, Pandas |
+| Explainable AI | SHAP |
+| Backend | Flask, Flask-CORS |
+| Frontend | HTML, CSS, JavaScript, Three.js |
+| Model Serialization | Joblib |
+| Experimentation | Jupyter Notebook |
+| External Data | STEAD, USGS |
+
+## Repository Structure
+
+```text
+EarthQ/
+├── api.py
+├── dashboard.html
+├── data_preview.json
+├── requirements.txt
+├── requirements-notebook.txt
+├── README.md
+├── data/
+│   ├── README.md
+│   └── final_outputs/
 ├── notebooks/
-│   └── STEAD_Magnitude_Prediction_Final.ipynb   ← full pipeline: EDA → features → models → SHAP → tuning
+│   └── STEAD_Magnitude_Prediction_Final.ipynb
 ├── scripts/
-│   └── inject_json.py         ← re-embeds data_preview.json into dashboard.html (run from this folder: python scripts/inject_json.py)
-├── docs/
-│   ├── project_documentation.md   ← write-up of the method and results
-│   └── START_API.md               ← earlier API notes
-└── data/
-    ├── README.md              ← how to get the raw STEAD files (not included)
-    └── final_outputs/         ← trained models, balanced feature matrix, metrics, 24 figures
+│   └── inject_json.py
+└── docs/
+    ├── project_documentation.md
+    ├── START_API.md
+    └── screenshots/
+        ├── dashboard.png
+        ├── prediction.png
+        └── discovery.png
 ```
 
-## Quick start: run the API and dashboard
+## Installation and Usage
 
-You need Python 3.10 or newer. Run these commands from this folder (the one that contains `api.py`).
+### Clone the Repository
 
-**Windows (PowerShell)**
+```bash
+git clone https://github.com/zeinebBenRayana/EarthQ.git
+cd EarthQ
+```
+
+### Create a Virtual Environment
+
+Windows:
+
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-python api.py
 ```
 
-**macOS / Linux**
+Linux / macOS:
+
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
-python3 api.py
 ```
 
-When the server is ready it prints `earthQ API -> http://localhost:5001`.
-Leave that terminal open, then double-click `dashboard.html` to open it in your browser.
-The header should change from "Backend: checking…" to "Backend: Live".
+### Install Dependencies
 
-Quick check that the API is up:
 ```bash
-curl http://localhost:5001/api/health
+pip install -r requirements.txt
 ```
 
-### API endpoints
+### Launch the Backend
 
-| Endpoint | Method | What it does |
+```bash
+python api.py
+```
+
+The Flask API is available at:
+
+http://localhost:5001
+
+### Launch the Dashboard
+
+Open `dashboard.html` in a web browser while the Flask API is running.
+
+## API Reference
+
+| Endpoint | Method | Description |
 |---|---|---|
-| `/api/health` | GET | Server status, number of features / stations / stored waveforms |
-| `/api/features` | GET | Top 20 features by gain importance |
-| `/api/predict` | POST | Predicts a magnitude for a station. JSON body: `station_id` (e.g. `"AK.RC01"`), optional `mag_min`, `mag_max` |
-| `/api/live-feed` | GET | Pulls the last 24 h of M2.5+ events from USGS and adds a model prediction to each (**needs internet**) |
-| `/api/enrich-events` | POST | Same enrichment for a list of events you send |
+| `/api/health` | GET | API status and model information |
+| `/api/features` | GET | Feature importance analysis |
+| `/api/predict` | POST | Station-based magnitude estimation |
+| `/api/live-feed` | GET | Recent USGS earthquake events with model enrichment |
+| `/api/enrich-events` | POST | Model enrichment of submitted seismic events |
 
-`/api/predict` does not run the model on raw waveforms. It picks a stored row of features that were
-extracted offline from real STEAD waveforms for that station, then runs the model on that row.
+The prediction endpoint performs inference using stored features extracted from STEAD seismic waveforms.
 
-## Re-running the notebook
+## Reproducing the Machine Learning Pipeline
 
-1. `pip install -r requirements-notebook.txt`
-2. Download the raw STEAD files and put them in `data/` (see `data/README.md`). Without them you can
-   still read the notebook and its saved outputs, but you cannot run it from the top.
-3. Start Jupyter from this folder or from `notebooks/` and open
-   `notebooks/STEAD_Magnitude_Prediction_Final.ipynb`. The notebook finds `data/` by itself.
+The complete machine learning workflow is available in:
 
-Everything the notebook produces is written to `data/final_outputs/`. The feature extraction step is slow,
-so the notebook reuses `feature_matrix_balanced.csv` when it already exists.
+`notebooks/STEAD_Magnitude_Prediction_Final.ipynb`
 
-## Data and results in short
+The notebook includes exploratory data analysis, preprocessing, feature engineering, dataset balancing, model training, comparative evaluation, hyperparameter optimization and SHAP analysis.
 
-- 70,556 earthquakes after filtering to magnitude 2.5–6.5; balanced down to **456 samples (152 per class: Small / Medium / Large)** because only 152 Large events exist across the two chunks.
-- Stratified 70 / 15 / 15 split (319 training samples), 77 model features (waveform statistics, band energies, SNR, distance, P–S time gap and a few physics-motivated combinations).
-- Test-set comparison (`data/final_outputs/model_comparison.csv`):
+Notebook dependencies:
 
-| Model | MAE | RMSE | R² |
-|---|---|---|---|
-| **LightGBM** | **0.328** | 0.435 | 0.877 |
-| CatBoost | 0.338 | 0.428 | 0.881 |
-| XGBoost | 0.341 | 0.437 | 0.875 |
+```bash
+pip install -r requirements-notebook.txt
+```
 
-LightGBM had the lowest MAE, so it was tuned with `RandomizedSearchCV` and saved as
-`data/final_outputs/lightgbm_model_tuned.pkl`, which is the model `api.py` loads.
+Raw STEAD waveform files are available separately through the original dataset repository. Dataset preparation details are provided in `data/README.md`.
 
-The dataset is small, so treat these numbers as a class project result, not a production benchmark.
+## Project Scope
 
-## Troubleshooting
+EarthQ focuses on earthquake magnitude estimation from previously extracted seismic waveform features and interactive seismic event exploration.
 
-- **`FileNotFoundError` for a `.pkl` or `.csv` when starting `api.py`**: run it from inside this folder and make sure `data/final_outputs/` was unzipped completely.
-- **Dashboard stays on "Backend: checking…"**: the API is not running or port 5001 is busy. Start `python api.py` and reload the page.
-- **LightGBM / scikit-learn compatibility warnings**: check the installed dependency versions if model loading fails. The backend has been successfully launched locally using Python 3.13.7.
+The platform does not forecast future earthquakes or operate as an earthquake early-warning system.
+
+## Future Improvements
+
+- Expansion of the training dataset.
+- Direct seismic waveform processing and inference.
+- Enhanced prediction uncertainty estimation.
+- Evaluation across additional seismic regions.
+- Containerized deployment using Docker.
+- Cloud-based application deployment.
+
+## Author
+
+**Zeineb Ben Rayana**
+
+Software Engineering Student — MedTech, South Mediterranean University
+
+[LinkedIn](https://www.linkedin.com/in/zeineb-ben-rayana-5b6780390/) | [GitHub](https://github.com/zeinebBenRayana)
