@@ -1,0 +1,8 @@
+# Needed to run the backend (api.py) and the dashboard
+flask
+flask-cors
+lightgbm
+joblib
+numpy
+pandas
+scikit-learn

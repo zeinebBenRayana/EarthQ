@@ -1,0 +1,2491 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>earthQ — Earthquake Magnitude Prediction Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-0: #05080f;
+  --bg-1: #0a1020;
+  --bg-2: #0f1830;
+  --panel-bg: rgba(14, 22, 44, 0.55);
+  --panel-bg-solid: rgba(10, 16, 32, 0.92);
+  --panel-border: rgba(120, 200, 255, 0.12);
+  --panel-border-hot: rgba(120, 200, 255, 0.28);
+  --text-0: #e8f1ff;
+  --text-1: #a5b3cc;
+  --text-2: #6b7a96;
+  --text-3: #4a5673;
+  --accent-cyan: #22d3ee;
+  --accent-cyan-soft: #7dd3fc;
+  --accent-cyan-dim: rgba(34, 211, 238, 0.25);
+  --accent-cyan-bg: rgba(34, 211, 238, 0.08);
+  --accent-amber: #fbbf24;
+  --accent-amber-dim: rgba(251, 191, 36, 0.25);
+  --accent-orange: #ff8c42;
+  --accent-orange-dim: rgba(255, 140, 66, 0.25);
+  --accent-red: #ff4d6d;
+  --accent-green: #5eead4;
+  --accent-purple: #a78bfa;
+  --grid: rgba(120, 200, 255, 0.06);
+
+  --radius-lg: 14px;
+  --radius-md: 10px;
+  --radius-sm: 6px;
+
+  --dur-fast: 180ms;
+  --dur-mid:  320ms;
+  --dur-slow: 550ms;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background:
+    radial-gradient(ellipse at 20% 10%, rgba(34,211,238,0.05) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 90%, rgba(255,140,66,0.04) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 40%, #0d1a36 0%, #060912 65%, #020407 100%);
+  color: var(--text-0);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono { font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace; }
+button, select, input { font-family: inherit; }
+:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 2px; }
+
+/* --- Layout ---------------------------------------------------------- */
+.app {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  grid-template-rows: 56px 1fr 260px;
+  grid-template-areas:
+    "header header"
+    "sidebar stage"
+    "sidebar bottom";
+  height: 100vh;
+  width: 100vw;
+  gap: 14px;
+  padding: 14px;
+  padding-top: 0;
+}
+
+/* --- Header ---------------------------------------------------------- */
+header.top {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--panel-border);
+  background: linear-gradient(180deg, rgba(10,16,32,0.85), rgba(10,16,32,0.25));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  z-index: 50;
+}
+header.top .brand { display: flex; align-items: center; gap: 10px; }
+header.top .brand .logo {
+  width: 28px; height: 28px; border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 30%, #a0e7ff 0%, #22d3ee 28%, #0369a1 62%, #021a33 100%);
+  box-shadow: 0 0 16px rgba(34,211,238,0.55), inset 0 0 6px rgba(255,255,255,0.2);
+  position: relative;
+}
+header.top .brand .logo::after {
+  content: ''; position: absolute; inset: -5px; border-radius: 50%;
+  border: 1px solid rgba(34,211,238,0.25);
+  animation: pulseRing 3s ease-out infinite;
+}
+@keyframes pulseRing { 0%{transform:scale(.9); opacity:1} 100%{transform:scale(1.7); opacity:0} }
+header.top .brand h1 {
+  margin: 0; font-size: 15px; font-weight: 800; letter-spacing: 0.2px;
+}
+header.top .brand h1 span { color: var(--accent-cyan); }
+header.top .brand .sub {
+  color: var(--text-2); font-size: 11px; font-weight: 400; margin-left: 4px;
+  letter-spacing: 0.3px;
+}
+
+/* Mode toggle ~ header center/right */
+.mode-toggle {
+  display: inline-flex;
+  background: rgba(8, 14, 28, 0.85);
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  padding: 3px;
+  position: relative;
+  gap: 0;
+}
+.mode-toggle button {
+  background: none; border: none; cursor: pointer;
+  padding: 7px 18px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  color: var(--text-2);
+  border-radius: 999px;
+  position: relative; z-index: 2;
+  transition: color var(--dur-fast) var(--ease);
+  display: inline-flex; align-items: center; gap: 7px;
+  text-transform: uppercase;
+}
+.mode-toggle button .ic { width: 12px; height: 12px; display: inline-block; }
+.mode-toggle button.active { color: var(--bg-0); }
+.mode-toggle .indicator {
+  position: absolute;
+  top: 3px; bottom: 3px;
+  border-radius: 999px;
+  transition: left var(--dur-mid) var(--ease),
+              width var(--dur-mid) var(--ease),
+              background var(--dur-mid) var(--ease),
+              box-shadow var(--dur-mid) var(--ease);
+  z-index: 1;
+  background: linear-gradient(135deg, var(--accent-cyan), #0891b2);
+  box-shadow: 0 0 12px var(--accent-cyan-dim);
+}
+.mode-toggle[data-mode="discovery"] .indicator {
+  background: linear-gradient(135deg, var(--accent-amber), #d97706);
+  box-shadow: 0 0 12px var(--accent-amber-dim);
+}
+
+/* status */
+header.top .status {
+  display: flex; align-items: center; gap: 14px;
+  font-size: 11px; color: var(--text-1);
+}
+header.top .status .pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  background: rgba(255,255,255,0.02);
+}
+header.top .status .pill .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent-green);
+  box-shadow: 0 0 8px var(--accent-green);
+  animation: blink 1.8s ease-in-out infinite;
+}
+@keyframes blink { 50%{opacity:.35} }
+header.top .status .pill.mute .dot { background: var(--text-2); box-shadow: none; animation: none; }
+
+/* --- Sidebar --------------------------------------------------------- */
+aside.sidebar {
+  grid-area: sidebar;
+  display: flex; flex-direction: column; gap: 12px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+aside.sidebar::-webkit-scrollbar { width: 8px; }
+aside.sidebar::-webkit-scrollbar-track { background: transparent; }
+aside.sidebar::-webkit-scrollbar-thumb { background: rgba(120,200,255,0.12); border-radius: 4px; }
+
+.panel {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: 0 4px 24px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.03);
+  position: relative;
+  transition: opacity var(--dur-mid) var(--ease), transform var(--dur-mid) var(--ease);
+}
+.panel::before {
+  content: ''; position: absolute; inset: 0; border-radius: var(--radius-lg); pointer-events: none;
+  background: linear-gradient(135deg, rgba(34,211,238,0.04), transparent 40%, rgba(255,140,66,0.02));
+}
+.panel h3 {
+  margin: 0 0 12px 0; font-size: 11px;
+  text-transform: uppercase; letter-spacing: 1.4px;
+  color: var(--text-2); font-weight: 600;
+  display: flex; align-items: center; gap: 8px;
+}
+.panel h3::before {
+  content: ''; width: 3px; height: 11px;
+  background: var(--accent-cyan); border-radius: 1px;
+  box-shadow: 0 0 6px var(--accent-cyan-dim);
+  transition: background var(--dur-mid) var(--ease);
+}
+.app[data-mode="discovery"] .panel h3::before {
+  background: var(--accent-amber);
+  box-shadow: 0 0 6px var(--accent-amber-dim);
+}
+.panel h3 .badge {
+  margin-left: auto; font-size: 9px;
+  padding: 2px 6px;
+  background: var(--accent-cyan-dim); color: var(--accent-cyan);
+  border-radius: 3px; letter-spacing: 0.8px;
+}
+.panel h3 .badge.warn { background: var(--accent-orange-dim); color: var(--accent-orange); }
+
+/* Model overview */
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; font-size: 12px; }
+.kv dt { color: var(--text-2); font-weight: 400; }
+.kv dd { margin: 0; color: var(--text-0); font-weight: 500; text-align: right; }
+.kv dd.mono { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; }
+
+.metric-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 12px; }
+.metric {
+  padding: 8px 10px;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+}
+.metric .label { font-size: 9.5px; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.8px; }
+.metric .value { font-family: 'JetBrains Mono', monospace; font-size: 15px; font-weight: 600; color: var(--accent-cyan); margin-top: 2px; }
+.metric.orange .value { color: var(--accent-orange); }
+.metric.green .value { color: var(--accent-green); }
+
+/* Controls */
+.field { margin-bottom: 12px; }
+.field:last-child { margin-bottom: 0; }
+.field label {
+  display: block; font-size: 10.5px; color: var(--text-2);
+  text-transform: uppercase; letter-spacing: 0.9px;
+  margin-bottom: 6px; font-weight: 500;
+}
+.field label .val { color: var(--accent-cyan); font-family: 'JetBrains Mono', monospace; text-transform: none; letter-spacing: 0; font-size: 11px; float: right; }
+select, button.select-btn {
+  width: 100%;
+  background: rgba(10, 20, 40, 0.6);
+  border: 1px solid var(--panel-border);
+  color: var(--text-0);
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 12px; font-weight: 500;
+  outline: none;
+  transition: all var(--dur-fast) var(--ease);
+  cursor: pointer;
+}
+select { appearance: none; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path fill='%2322d3ee' d='M5 7L1 3h8z'/></svg>"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 30px; }
+select:hover { border-color: var(--panel-border-hot); background: rgba(22, 40, 80, 0.7); }
+select:focus { border-color: var(--accent-cyan); box-shadow: 0 0 0 3px var(--accent-cyan-dim); }
+
+input[type="range"] {
+  width: 100%; appearance: none; -webkit-appearance: none;
+  height: 4px;
+  background: linear-gradient(to right, var(--accent-cyan) 0%, var(--accent-cyan) var(--fill,50%), rgba(120,200,255,0.15) var(--fill,50%), rgba(120,200,255,0.15) 100%);
+  border-radius: 2px; outline: none;
+  margin: 8px 0 2px;
+}
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none; -webkit-appearance: none;
+  width: 14px; height: 14px;
+  background: var(--accent-cyan);
+  border-radius: 50%;
+  border: 2px solid #0a1020;
+  cursor: pointer;
+  box-shadow: 0 0 8px var(--accent-cyan-dim);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 14px; height: 14px; background: var(--accent-cyan);
+  border-radius: 50%; border: 2px solid #0a1020; cursor: pointer;
+}
+.slider-range { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-2); font-family: 'JetBrains Mono', monospace; }
+
+button.primary {
+  background: linear-gradient(135deg, var(--accent-cyan), #0891b2);
+  color: #021625; border: none; cursor: pointer;
+  width: 100%;
+  font-weight: 700; letter-spacing: 0.6px;
+  margin-top: 4px;
+  padding: 11px;
+  text-transform: uppercase;
+  font-size: 11.5px;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(34,211,238,0.25), inset 0 1px 0 rgba(255,255,255,0.3);
+  transition: all var(--dur-fast) var(--ease);
+}
+button.primary:hover { box-shadow: 0 4px 20px rgba(34,211,238,0.45); transform: translateY(-1px); }
+button.primary:active { transform: translateY(0); }
+button.primary:disabled { opacity: 0.6; cursor: not-allowed; }
+button.primary::before { content: '▶ '; margin-right: 4px; }
+
+/* Prediction output */
+.pred-magnitude {
+  display: flex; align-items: baseline; gap: 10px;
+  justify-content: center;
+  padding: 14px 8px 8px;
+  position: relative;
+}
+.pred-magnitude .value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 48px; font-weight: 700;
+  color: var(--accent-orange);
+  text-shadow: 0 0 20px var(--accent-orange-dim), 0 0 4px rgba(255,140,66,0.4);
+  letter-spacing: -1px; line-height: 1;
+}
+.pred-magnitude .unit { font-size: 13px; color: var(--text-2); text-transform: uppercase; letter-spacing: 1.2px; }
+.pred-label { text-align: center; font-size: 10px; color: var(--text-2); text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 4px; }
+.conf-bar { margin-top: 10px; height: 6px; background: rgba(120,200,255,0.08); border-radius: 3px; overflow: hidden; position: relative; }
+.conf-bar-fill { height: 100%; width: 0%; background: linear-gradient(to right, var(--accent-cyan), var(--accent-green)); box-shadow: 0 0 8px var(--accent-cyan-dim); transition: width 500ms ease; }
+.conf-row { display: flex; justify-content: space-between; font-size: 10.5px; margin-top: 6px; color: var(--text-1); }
+.conf-row .mono { color: var(--accent-green); }
+
+.waveform {
+  margin-top: 12px; height: 64px;
+  background: rgba(5, 10, 20, 0.6);
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  padding: 4px;
+  position: relative; overflow: hidden;
+}
+.waveform canvas { width: 100%; height: 100%; display: block; }
+.waveform::after {
+  content: 'Z-channel'; position: absolute;
+  top: 4px; right: 6px;
+  font-size: 9px; color: var(--text-2);
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.5px;
+}
+
+/* --- Stage ----------------------------------------------------------- */
+main.stage {
+  grid-area: stage;
+  position: relative;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--panel-border);
+  background:
+    radial-gradient(ellipse at 50% 50%, #0a1530 0%, #030611 75%, #01030a 100%);
+}
+main.stage canvas.globe {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  display: block;
+}
+
+/* Stage overlays (top-left chips) */
+.stage-overlay {
+  position: absolute; top: 14px; left: 14px;
+  display: flex; flex-direction: column; gap: 8px;
+  pointer-events: none;
+  z-index: 3;
+}
+.stage-overlay .chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(10, 16, 32, 0.7);
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 10.5px;
+  backdrop-filter: blur(10px);
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text-1);
+  width: fit-content;
+}
+.stage-overlay .chip strong { color: var(--accent-cyan); margin-right: 4px; }
+.app[data-mode="discovery"] .stage-overlay .chip strong { color: var(--accent-amber); }
+
+.legend {
+  position: absolute; bottom: 14px; left: 14px;
+  background: rgba(10, 16, 32, 0.7);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 10.5px;
+  backdrop-filter: blur(10px);
+  z-index: 3;
+  pointer-events: none;
+  transition: opacity var(--dur-mid) var(--ease);
+}
+.legend-row { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+.legend-row .dot { width: 8px; height: 8px; border-radius: 50%; }
+.legend-row .dot.station { background: var(--accent-cyan); box-shadow: 0 0 6px var(--accent-cyan); }
+.legend-row .dot.event { background: var(--accent-orange); box-shadow: 0 0 6px var(--accent-orange); }
+.legend-row .dot.big { background: var(--accent-red); box-shadow: 0 0 6px var(--accent-red); }
+.legend-row .dash {
+  width: 14px; height: 2px;
+  background: var(--accent-amber); box-shadow: 0 0 6px var(--accent-amber-dim);
+  border-radius: 1px;
+}
+
+.stage-hint {
+  position: absolute; bottom: 14px; right: 14px;
+  font-size: 10px; color: var(--text-2);
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.5px;
+  z-index: 3;
+  pointer-events: none;
+  transition: right var(--dur-mid) var(--ease);
+}
+.app[data-disc-open="true"] .stage-hint { right: 370px; }
+
+.tooltip {
+  position: absolute;
+  background: var(--panel-bg-solid);
+  border: 1px solid var(--panel-border-hot);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 11px;
+  color: var(--text-0);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms;
+  z-index: 20;
+  min-width: 180px;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+}
+.tooltip.visible { opacity: 1; }
+.tooltip h4 { margin: 0 0 6px 0; font-size: 12px; color: var(--accent-cyan); font-family: 'JetBrains Mono', monospace; }
+.app[data-mode="discovery"] .tooltip h4 { color: var(--accent-amber); }
+.tooltip .row { display: flex; justify-content: space-between; gap: 12px; font-size: 10.5px; margin: 2px 0; }
+.tooltip .row .k { color: var(--text-2); }
+.tooltip .row .v { color: var(--text-0); font-family: 'JetBrains Mono', monospace; }
+
+/* =========== Discovery Panel =========== */
+.discovery {
+  position: absolute;
+  top: 14px; bottom: 14px;
+  right: 14px;
+  width: 340px;
+  background: var(--panel-bg-solid);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-lg);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  z-index: 10;
+  display: flex; flex-direction: column;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.03);
+
+  transform: translateX(calc(100% + 20px));
+  opacity: 0;
+  transition: transform var(--dur-slow) var(--ease), opacity var(--dur-mid) var(--ease);
+  overflow: hidden;
+}
+.discovery.open { transform: translateX(0); opacity: 1; }
+.discovery::before {
+  content: '';
+  position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: linear-gradient(145deg, rgba(251,191,36,0.07), transparent 45%, rgba(34,211,238,0.03));
+}
+
+.disc-header {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--panel-border);
+  display: flex; align-items: flex-start; gap: 10px;
+  position: relative; z-index: 2;
+  background: linear-gradient(180deg, rgba(251,191,36,0.05), transparent);
+}
+.disc-header .disc-icon {
+  width: 28px; height: 28px; flex-shrink: 0;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--accent-amber), #d97706);
+  display: grid; place-items: center;
+  box-shadow: 0 0 12px var(--accent-amber-dim);
+}
+.disc-header .disc-icon svg { width: 16px; height: 16px; }
+.disc-title { flex: 1; min-width: 0; }
+.disc-title .eyebrow {
+  font-size: 9.5px; text-transform: uppercase; letter-spacing: 1.4px;
+  color: var(--accent-amber); font-weight: 600;
+}
+.disc-title h3 {
+  margin: 2px 0 0;
+  font-size: 14px; font-weight: 700;
+  color: var(--text-0); letter-spacing: 0.2px;
+}
+.disc-title .sub {
+  font-size: 10.5px; color: var(--text-2);
+  margin-top: 2px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.disc-close {
+  width: 26px; height: 26px;
+  border-radius: 6px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--panel-border);
+  color: var(--text-1); cursor: pointer;
+  display: grid; place-items: center;
+  transition: all var(--dur-fast) var(--ease);
+}
+.disc-close:hover { background: rgba(255,255,255,0.08); color: var(--text-0); }
+
+/* Tab strip */
+.disc-tabs {
+  display: flex; gap: 4px;
+  padding: 10px 12px 0;
+  border-bottom: 1px solid var(--panel-border);
+  position: relative; z-index: 2;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.disc-tabs::-webkit-scrollbar { display: none; }
+.disc-tabs button {
+  background: none; border: none; cursor: pointer;
+  color: var(--text-2);
+  font-size: 10.5px; font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  padding: 8px 10px 10px;
+  border-bottom: 2px solid transparent;
+  transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+  white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.disc-tabs button:hover { color: var(--text-1); }
+.disc-tabs button.active {
+  color: var(--accent-amber);
+  border-bottom-color: var(--accent-amber);
+}
+.disc-tabs button .dot {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: currentColor; opacity: 0.7;
+}
+
+.disc-body {
+  flex: 1; overflow-y: auto;
+  padding: 16px;
+  position: relative; z-index: 2;
+}
+.disc-body::-webkit-scrollbar { width: 6px; }
+.disc-body::-webkit-scrollbar-track { background: transparent; }
+.disc-body::-webkit-scrollbar-thumb { background: rgba(120,200,255,0.12); border-radius: 3px; }
+
+/* Content cards */
+.disc-card { display: none; animation: fadeIn 0.4s var(--ease); }
+.disc-card.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+.disc-card h4 {
+  margin: 0 0 6px;
+  font-size: 15px; font-weight: 700;
+  color: var(--text-0);
+}
+.disc-card p {
+  margin: 0 0 12px;
+  font-size: 12px; line-height: 1.6;
+  color: var(--text-1);
+}
+.disc-card .hl { color: var(--accent-amber); font-weight: 600; }
+.disc-card .hl-cyan { color: var(--accent-cyan); font-weight: 600; }
+
+.fact {
+  display: flex; gap: 10px;
+  padding: 10px 12px;
+  background: rgba(251,191,36,0.05);
+  border: 1px solid rgba(251,191,36,0.15);
+  border-left: 2px solid var(--accent-amber);
+  border-radius: var(--radius-sm);
+  margin: 10px 0;
+}
+.fact .fact-ic { flex-shrink: 0; color: var(--accent-amber); }
+.fact p { font-size: 11.5px; margin: 0; color: var(--text-0); line-height: 1.5; }
+
+/* Station card (contextual) */
+.station-info {
+  background: rgba(34,211,238,0.05);
+  border: 1px solid rgba(34,211,238,0.2);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  margin-bottom: 14px;
+}
+.station-info .label {
+  font-size: 9.5px; text-transform: uppercase; letter-spacing: 1.2px;
+  color: var(--accent-cyan); font-weight: 600; margin-bottom: 6px;
+}
+.station-info .id {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 16px; font-weight: 700; color: var(--text-0);
+  margin-bottom: 8px;
+}
+.station-info .grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px;
+  font-size: 11px;
+}
+.station-info .grid .k { color: var(--text-2); }
+.station-info .grid .v { color: var(--text-0); font-family: 'JetBrains Mono', monospace; font-weight: 500; }
+
+/* Magnitude scale */
+.mag-scale { padding: 8px 0 12px; }
+.mag-scale .bar {
+  position: relative;
+  height: 10px;
+  background: linear-gradient(90deg, #164e63, #22d3ee, #fbbf24, #ea580c, #dc2626, #7f1d1d);
+  border-radius: 5px;
+  margin-bottom: 14px;
+  box-shadow: 0 0 16px rgba(34,211,238,0.15), 0 0 22px rgba(220,38,38,0.1);
+}
+.mag-scale .bar::after {
+  content: ''; position: absolute; inset: 0;
+  border-radius: inherit; border: 1px solid rgba(255,255,255,0.15);
+}
+.mag-scale .ticks {
+  display: flex; justify-content: space-between;
+  margin: -4px -4px 0;
+  padding: 0 0 12px;
+}
+.mag-scale .tick {
+  font-size: 10px; color: var(--text-2);
+  font-family: 'JetBrains Mono', monospace;
+  text-align: center;
+  cursor: pointer;
+  padding: 4px 2px;
+  border-radius: 3px;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+  min-width: 22px;
+}
+.mag-scale .tick:hover, .mag-scale .tick.active {
+  color: var(--accent-amber);
+  background: rgba(251,191,36,0.1);
+}
+.mag-scale .example {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  min-height: 68px;
+}
+.mag-scale .example .m {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px; font-weight: 700; color: var(--accent-amber);
+  margin-bottom: 3px;
+}
+.mag-scale .example .t {
+  font-size: 12px; font-weight: 600; color: var(--text-0); margin-bottom: 2px;
+}
+.mag-scale .example .d {
+  font-size: 11px; color: var(--text-1); line-height: 1.45;
+}
+
+/* P/S wave diagram */
+.ps-diagram {
+  position: relative;
+  height: 140px;
+  background: rgba(5, 10, 20, 0.6);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin: 10px 0 12px;
+}
+.ps-diagram canvas { width: 100%; height: 100%; display: block; }
+.ps-diagram .label {
+  position: absolute; top: 6px; left: 8px;
+  font-size: 9.5px;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text-2);
+  letter-spacing: 0.5px;
+}
+.ps-legend {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+}
+.ps-legend .item {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+}
+.ps-legend .item .h {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 700; margin-bottom: 3px;
+}
+.ps-legend .item .h .dot { width: 8px; height: 8px; border-radius: 50%; }
+.ps-legend .item.p .h { color: var(--accent-cyan); }
+.ps-legend .item.p .h .dot { background: var(--accent-cyan); box-shadow: 0 0 6px var(--accent-cyan); }
+.ps-legend .item.s .h { color: var(--accent-orange); }
+.ps-legend .item.s .h .dot { background: var(--accent-orange); box-shadow: 0 0 6px var(--accent-orange); }
+.ps-legend .item .t { font-size: 10px; color: var(--text-1); line-height: 1.4; }
+.ps-legend .item .sp {
+  font-family: 'JetBrains Mono', monospace; font-size: 10px;
+  color: var(--text-2); margin-top: 4px;
+}
+
+/* Triangulation SVG */
+.tri-diagram {
+  position: relative;
+  background: rgba(5, 10, 20, 0.6);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-md);
+  padding: 8px;
+  margin: 10px 0 12px;
+}
+.tri-diagram svg { width: 100%; height: auto; display: block; }
+
+/* Tectonics */
+.plate-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px;
+  background: rgba(255,255,255,0.025);
+  border: 1px solid var(--panel-border);
+  border-left: 3px solid var(--accent-amber);
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+  transition: transform var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+  cursor: pointer;
+}
+.plate-row:hover { transform: translateX(3px); background: rgba(251,191,36,0.06); border-left-color: var(--accent-orange); }
+.plate-row .icon {
+  width: 28px; height: 28px; flex-shrink: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(251,191,36,0.2), rgba(251,191,36,0.05));
+  border: 1px solid rgba(251,191,36,0.3);
+  display: grid; place-items: center;
+}
+.plate-row .txt { flex: 1; min-width: 0; }
+.plate-row .name { font-size: 12px; font-weight: 700; color: var(--text-0); }
+.plate-row .desc { font-size: 10.5px; color: var(--text-2); margin-top: 1px; line-height: 1.4; }
+
+/* --- Bottom panel ---------------------------------------------------- */
+section.bottom {
+  grid-area: bottom;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+section.bottom .chart-panel {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-lg);
+  padding: 12px 14px;
+  backdrop-filter: blur(14px);
+  display: flex; flex-direction: column;
+  position: relative;
+}
+section.bottom .chart-panel h4 {
+  margin: 0 0 8px;
+  font-size: 10.5px; color: var(--text-2);
+  text-transform: uppercase; letter-spacing: 1px;
+  font-weight: 600;
+  display: flex; align-items: center;
+}
+section.bottom .chart-panel h4::before {
+  content: ''; display: inline-block; width: 3px; height: 10px;
+  background: var(--accent-cyan); margin-right: 8px; border-radius: 1px;
+  transition: background var(--dur-mid) var(--ease);
+}
+.app[data-mode="discovery"] section.bottom .chart-panel h4::before { background: var(--accent-amber); }
+section.bottom .chart-panel h4 .tag {
+  margin-left: auto; font-size: 9px;
+  color: var(--text-2); letter-spacing: 0.5px;
+}
+section.bottom .chart-panel canvas { flex: 1; width: 100%; min-height: 0; }
+.chart-caption { font-size: 10px; color: var(--text-2); margin-top: 6px; font-family: 'JetBrains Mono', monospace; }
+
+/* Responsive */
+@media (max-width: 1400px) {
+  .discovery { width: 320px; }
+}
+@media (max-width: 1200px) {
+  .app { grid-template-columns: 320px 1fr; }
+  section.bottom { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); }
+  .app { grid-template-rows: 56px 1fr 420px; }
+  .discovery { width: 300px; }
+}
+
+/* Loading overlay */
+#loader {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: center; flex-direction: column;
+  background: #030611;
+  transition: opacity 500ms;
+}
+#loader.hidden { opacity: 0; pointer-events: none; }
+#loader .ring {
+  width: 60px; height: 60px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: var(--accent-cyan);
+  border-right-color: var(--accent-cyan);
+  animation: spin 1.2s linear infinite;
+  box-shadow: 0 0 20px var(--accent-cyan-dim);
+}
+#loader .txt {
+  margin-top: 16px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px; color: var(--text-2);
+  letter-spacing: 1px;
+}
+#loader .sub {
+  margin-top: 6px; font-size: 10px; color: var(--text-3);
+  font-family: 'JetBrains Mono', monospace;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <div class="ring"></div>
+  <div class="txt">INITIALIZING earthQ</div>
+  <div class="sub" id="loaderStage">loading Earth textures…</div>
+</div>
+
+<div class="app" data-mode="prediction" data-disc-open="false">
+
+  <header class="top">
+    <div class="brand">
+      <div class="logo"></div>
+      <h1>earth<span>Q</span></h1>
+      <span class="sub">· Earthquake Magnitude Predictor · V1</span>
+    </div>
+
+    <div class="mode-toggle" id="modeToggle" data-mode="prediction">
+      <div class="indicator" id="modeIndicator"></div>
+      <button class="active" data-mode="prediction">
+        <svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2.05v3.03c3.39.49 6 3.39 6 6.92s-2.61 6.43-6 6.92v3.03c5.05-.5 9-4.76 9-9.95s-3.95-9.45-9-9.95zM5.67 19.74C7.28 21.12 9.05 22 11 22.95v-3.03a7.97 7.97 0 01-4.33-2.28l-1 2.1z"/></svg>
+        Prediction
+      </button>
+      <button data-mode="discovery">
+        <svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 001.48-5.34A6.51 6.51 0 007.64 4.48a6.5 6.5 0 003.6 12.42l.27.28v.79L16.5 22.5 18 21l-2.5-7zM9.5 14a4.5 4.5 0 110-9 4.5 4.5 0 010 9z"/></svg>
+        Discovery
+      </button>
+    </div>
+
+    <div class="status">
+      <span class="pill"><span class="dot"></span> <span id="statusText">Model: Live</span></span>
+      <span class="pill mute" id="liveFeedPill"><span class="dot"></span> <span id="liveFeedStatus">Real-time feed: connecting...</span></span>
+      <span class="mono" id="clock">--:--:-- UTC</span>
+    </div>
+  </header>
+
+  <aside class="sidebar">
+
+    <section class="panel">
+      <h3>Model Overview <span class="badge">V1</span></h3>
+      <dl class="kv">
+        <dt>Model name</dt><dd>earthQ Predictor</dd>
+        <dt>Dataset</dt><dd>STEAD (Stanford)</dd>
+        <dt>Architecture</dt><dd id="mModel">LightGBM</dd>
+        <dt>Features</dt><dd class="mono" id="mFeatures">77</dd>
+        <dt>Train samples</dt><dd class="mono" id="mSamples">319</dd>
+        <dt>Last updated</dt><dd class="mono" id="mDate">2026-04-22</dd>
+      </dl>
+      <div class="metric-grid">
+        <div class="metric"><div class="label">Test R²</div><div class="value" id="mR2">0.88</div></div>
+        <div class="metric orange"><div class="label">Test MAE</div><div class="value" id="mMAE">0.34</div></div>
+        <div class="metric green"><div class="label">RMSE</div><div class="value" id="mRMSE">0.44</div></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h3>Controls</h3>
+      <div class="field">
+        <label for="selRegion">Region</label>
+        <select id="selRegion"><option value="all">All regions</option></select>
+      </div>
+      <div class="field">
+        <label for="selStation">Station</label>
+        <select id="selStation"><option value="all">All stations</option></select>
+      </div>
+      <div class="field">
+        <label>Magnitude Range <span class="val" id="magRangeVal">2.5 – 6.5</span></label>
+        <input type="range" id="slMagMin" min="2.5" max="6.5" step="0.1" value="2.5">
+        <input type="range" id="slMagMax" min="2.5" max="6.5" step="0.1" value="6.5">
+        <div class="slider-range"><span>2.5 M</span><span>6.5 M</span></div>
+      </div>
+      <div class="field">
+        <label>Time Range <span class="val" id="timeVal">Last 365 days</span></label>
+        <input type="range" id="slTime" min="7" max="1825" step="1" value="365">
+        <div class="slider-range"><span>1w</span><span>5y</span></div>
+      </div>
+      <button class="primary" id="btnRun">Run Prediction</button>
+    </section>
+
+    <section class="panel">
+      <h3>Prediction Output <span class="badge">live</span></h3>
+      <div class="pred-label">Predicted Magnitude</div>
+      <div class="pred-magnitude">
+        <span class="value" id="predMag">—</span>
+        <span class="unit">ML</span>
+      </div>
+      <div class="conf-bar"><div class="conf-bar-fill" id="confFill"></div></div>
+      <div class="conf-row"><span>Confidence</span><span class="mono" id="confVal">—</span></div>
+      <div class="conf-row"><span>Station</span><span class="mono" id="predStation">—</span></div>
+      <div class="conf-row"><span>Expected error (MAE)</span><span class="mono" style="color: var(--accent-orange)" id="predMAE">±0.34</span></div>
+      <div class="waveform"><canvas id="waveCanvas"></canvas></div>
+      <div id="energyCard" style="display:none; margin-top: 12px; padding: 12px; background: rgba(255,140,66,0.05); border: 1px solid rgba(255,140,66,0.2); border-radius: 8px; font-size: 11px;">
+        <div style="font-size: 9.5px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--accent-orange); font-weight: 600; margin-bottom: 8px;">⚡ Energy Equivalency</div>
+        <div id="energyYield" style="font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; color: var(--text-0); margin-bottom: 4px;"></div>
+        <div id="energyEquiv" style="color: var(--text-1); line-height: 1.5;"></div>
+      </div>
+    </section>
+
+  </aside>
+
+  <main class="stage">
+    <canvas class="globe" id="globeCanvas"></canvas>
+
+    <div class="stage-overlay">
+      <span class="chip"><strong>VIEW:</strong><span id="overlayView">Global</span></span>
+      <span class="chip"><strong>STATIONS:</strong><span id="overlayStations">— / —</span></span>
+      <span class="chip"><strong>EVENTS:</strong><span id="overlayEvents">—</span></span>
+    </div>
+
+    <div class="legend" id="legend">
+      <div class="legend-row"><span class="dot station"></span> Active seismic station</div>
+      <div class="legend-row"><span class="dot event"></span> Mid-magnitude event (M3–5)</div>
+      <div class="legend-row"><span class="dot big"></span> Large event (M ≥ 5)</div>
+      <div class="legend-row legend-tect" style="display:none"><span class="dash"></span> Tectonic plate boundary</div>
+    </div>
+
+    <div class="stage-hint">drag · rotate &nbsp; · &nbsp; scroll · zoom &nbsp; · &nbsp; hover · inspect</div>
+
+    <div class="tooltip" id="tooltip"></div>
+
+    <!-- Discovery Panel -->
+    <aside class="discovery" id="discovery">
+      <div class="disc-header">
+        <div class="disc-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#041125" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>
+          </svg>
+        </div>
+        <div class="disc-title">
+          <div class="eyebrow">Discovery Panel</div>
+          <h3 id="discTitle">Learn about earthquakes</h3>
+          <div class="sub" id="discSub">Hover a station or pick a topic</div>
+        </div>
+        <button class="disc-close" id="discClose" aria-label="Close">
+          <svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.8"><path d="M2 2l8 8M10 2l-8 8"/></svg>
+        </button>
+      </div>
+
+      <div class="disc-tabs" id="discTabs">
+        <button data-card="station" class="active"><span class="dot"></span>Station</button>
+        <button data-card="magnitude"><span class="dot"></span>Magnitude</button>
+        <button data-card="waves"><span class="dot"></span>P/S Waves</button>
+        <button data-card="detection"><span class="dot"></span>Detection</button>
+        <button data-card="tectonics"><span class="dot"></span>Tectonics</button>
+        <button data-card="history"><span class="dot"></span>History</button>
+      </div>
+
+      <div class="disc-body" id="discBody">
+
+        <!-- STATION CARD -->
+        <div class="disc-card active" data-card="station" id="cardStation">
+          <div id="stationInfo"></div>
+          <h4>What is a seismic station?</h4>
+          <p>A seismic station is a sensitive ground-motion recorder. It captures three channels of motion (<span class="hl-cyan">E</span>, <span class="hl-cyan">N</span>, <span class="hl-cyan">Z</span>) — east, north, and vertical — sampled at 100 Hz. Together these capture how the ground shook in every direction.</p>
+          <div class="fact">
+            <span class="fact-ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M13 3L4 14h7l-1 7 9-11h-7l1-7z"/></svg></span>
+            <p>A good seismometer can detect ground motion smaller than the width of a <span class="hl">single hydrogen atom</span>.</p>
+          </div>
+          <p>STEAD's catalogue contains <span class="hl-cyan" id="statStationCount">812</span> stations that recorded the waveforms earthQ's model trains on.</p>
+        </div>
+
+        <!-- MAGNITUDE CARD -->
+        <div class="disc-card" data-card="magnitude" id="cardMagnitude">
+          <h4>Earthquake magnitude</h4>
+          <p>Magnitude is a <span class="hl">logarithmic</span> measure of the energy released. Each whole number represents about <span class="hl">32× more energy</span> than the previous one.</p>
+
+          <div class="mag-scale">
+            <div class="bar"></div>
+            <div class="ticks" id="magTicks"></div>
+            <div class="example" id="magExample">
+              <div class="m">M 5.0</div>
+              <div class="t">Moderate</div>
+              <div class="d">Felt by everyone. Slight damage to poorly built structures. About 1,319 per year globally.</div>
+            </div>
+          </div>
+
+          <div class="fact">
+            <span class="fact-ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg></span>
+            <p>earthQ's test MAE is <span class="hl">0.34</span> — the model's prediction is typically within about a third of a magnitude unit of the true value.</p>
+          </div>
+        </div>
+
+        <!-- WAVES CARD -->
+        <div class="disc-card" data-card="waves" id="cardWaves">
+          <h4>Seismic waves: P and S</h4>
+          <p>When an earthquake occurs, it radiates two main body waves. <span class="hl-cyan">P-waves</span> (primary) travel fastest and arrive first. <span style="color:var(--accent-orange); font-weight:600">S-waves</span> (secondary) are slower but much larger.</p>
+
+          <div class="ps-diagram">
+            <span class="label">P/S wave propagation · simulated</span>
+            <canvas id="psCanvas"></canvas>
+          </div>
+
+          <div class="ps-legend">
+            <div class="item p">
+              <div class="h"><span class="dot"></span>P-wave</div>
+              <div class="t">Compressional. Pushes particles back-and-forth along the direction of travel.</div>
+              <div class="sp">~6 km/s</div>
+            </div>
+            <div class="item s">
+              <div class="h"><span class="dot"></span>S-wave</div>
+              <div class="t">Shear. Moves particles perpendicular to travel. Cannot pass through liquids.</div>
+              <div class="sp">~3.5 km/s</div>
+            </div>
+          </div>
+
+          <div class="fact">
+            <span class="fact-ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span>
+            <p>The time gap between P and S arrivals (<span class="hl-cyan">ps_time_diff_s</span>) is one of the model's top 5 features — it encodes epicentral distance.</p>
+          </div>
+        </div>
+
+        <!-- DETECTION CARD -->
+        <div class="disc-card" data-card="detection" id="cardDetection">
+          <h4>How events are localized</h4>
+          <p>A single station gives you distance (from the <span class="hl-cyan">P-S time gap</span>) but not direction. Three or more stations let you <span class="hl">triangulate</span> the epicenter.</p>
+
+          <div class="tri-diagram">
+            <svg viewBox="0 0 300 170" id="triSvg">
+              <defs>
+                <radialGradient id="quake" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#fbbf24" stop-opacity="1"/>
+                  <stop offset="60%" stop-color="#ff8c42" stop-opacity="0.6"/>
+                  <stop offset="100%" stop-color="#ff8c42" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <!-- circles from each station (distance = radius) -->
+              <circle cx="80" cy="50" r="55" fill="none" stroke="#22d3ee" stroke-width="1" stroke-dasharray="2 3" opacity="0.55"/>
+              <circle cx="230" cy="55" r="70" fill="none" stroke="#22d3ee" stroke-width="1" stroke-dasharray="2 3" opacity="0.55"/>
+              <circle cx="160" cy="135" r="55" fill="none" stroke="#22d3ee" stroke-width="1" stroke-dasharray="2 3" opacity="0.55"/>
+              <!-- epicenter -->
+              <circle cx="160" cy="80" r="26" fill="url(#quake)"/>
+              <circle cx="160" cy="80" r="4" fill="#fbbf24"/>
+              <!-- stations -->
+              <g fill="#22d3ee">
+                <circle cx="80" cy="50" r="4"/>
+                <circle cx="230" cy="55" r="4"/>
+                <circle cx="160" cy="135" r="4"/>
+              </g>
+              <g font-family="JetBrains Mono, monospace" font-size="9" fill="#7dd3fc">
+                <text x="80" y="40" text-anchor="middle">Station A</text>
+                <text x="230" y="45" text-anchor="middle">Station B</text>
+                <text x="160" y="155" text-anchor="middle">Station C</text>
+                <text x="160" y="66" text-anchor="middle" fill="#fbbf24" font-weight="700">Epicenter</text>
+              </g>
+            </svg>
+          </div>
+
+          <p>earthQ's model uses <span class="hl-cyan">77 features</span> per waveform to skip localization guesswork and predict magnitude directly from station-level signals: amplitude statistics, spectral centroid, kurtosis, SNR, and the P-S gap.</p>
+        </div>
+
+        <!-- TECTONICS CARD -->
+        <div class="disc-card" data-card="tectonics" id="cardTectonics">
+          <h4>Tectonic plate boundaries</h4>
+          <p>Most earthquakes happen where Earth's tectonic plates meet. These boundaries are glowing in amber on the globe. Click a plate below to fly to it.</p>
+
+          <div class="plate-row" data-plate="ring-of-fire">
+            <div class="icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></div>
+            <div class="txt">
+              <div class="name">Pacific "Ring of Fire"</div>
+              <div class="desc">~75% of Earth's active volcanoes and ~90% of earthquakes.</div>
+            </div>
+          </div>
+          <div class="plate-row" data-plate="mid-atlantic">
+            <div class="icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"><path d="M5 3v18M12 3v18M19 3v18"/></svg></div>
+            <div class="txt">
+              <div class="name">Mid-Atlantic Ridge</div>
+              <div class="desc">Divergent boundary spreading at ~2.5 cm / year.</div>
+            </div>
+          </div>
+          <div class="plate-row" data-plate="himalayan">
+            <div class="icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"><path d="M3 20l5-8 4 5 4-7 5 10"/></svg></div>
+            <div class="txt">
+              <div class="name">Himalayan collision</div>
+              <div class="desc">India pushing into Eurasia — raising Everest ~4 mm / year.</div>
+            </div>
+          </div>
+          <div class="plate-row" data-plate="san-andreas">
+            <div class="icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"><path d="M8 3l8 18M4 7l16-2"/></svg></div>
+            <div class="txt">
+              <div class="name">San Andreas fault</div>
+              <div class="desc">Transform boundary sliding ~3.5 cm / year.</div>
+            </div>
+          </div>
+          <div class="plate-row" data-plate="east-african">
+            <div class="icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"><path d="M7 3v18M13 3v18"/></svg></div>
+            <div class="txt">
+              <div class="name">East African Rift</div>
+              <div class="desc">A continent slowly tearing itself apart.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- HISTORICAL EARTHQUAKES CARD -->
+        <div class="disc-card" data-card="history" id="cardHistory">
+          <h4>Notable historical earthquakes</h4>
+          <p>Click a card to fly the globe to that location and explore one of the most significant seismic events ever recorded.</p>
+          <div class="plate-row" style="border-left-color:var(--accent-red)" onclick="if(globe&&globe.flyToHistorical)globe.flyToHistorical('valdivia',9.5)">
+            <div class="icon" style="background:linear-gradient(135deg,rgba(255,77,109,0.2),rgba(255,77,109,0.05));border-color:rgba(255,77,109,0.3)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ff4d6d" stroke-width="2" stroke-linecap="round"><path d="M3 20l5-8 4 5 4-7 5 10"/></svg></div>
+            <div class="txt"><div class="name">1960 Valdivia &middot; M9.5</div><div class="desc">Chile. Strongest earthquake ever recorded. Triggered a Pacific-wide tsunami.</div></div>
+          </div>
+          <div class="plate-row" style="border-left-color:var(--accent-red)" onclick="if(globe&&globe.flyToHistorical)globe.flyToHistorical('alaska1964',9.2)">
+            <div class="icon" style="background:linear-gradient(135deg,rgba(255,77,109,0.2),rgba(255,77,109,0.05));border-color:rgba(255,77,109,0.3)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ff4d6d" stroke-width="2" stroke-linecap="round"><path d="M3 20l5-8 4 5 4-7 5 10"/></svg></div>
+            <div class="txt"><div class="name">1964 Good Friday &middot; M9.2</div><div class="desc">Alaska. Most powerful US earthquake ever. Raised some areas by 11 m.</div></div>
+          </div>
+          <div class="plate-row" style="border-left-color:var(--accent-red)" onclick="if(globe&&globe.flyToHistorical)globe.flyToHistorical('sumatra',9.1)">
+            <div class="icon" style="background:linear-gradient(135deg,rgba(255,77,109,0.2),rgba(255,77,109,0.05));border-color:rgba(255,77,109,0.3)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ff4d6d" stroke-width="2" stroke-linecap="round"><path d="M3 20l5-8 4 5 4-7 5 10"/></svg></div>
+            <div class="txt"><div class="name">2004 Indian Ocean &middot; M9.1</div><div class="desc">Off Sumatra. Deadliest tsunami in history &mdash; 230,000+ lives lost.</div></div>
+          </div>
+          <div class="plate-row" style="border-left-color:var(--accent-red)" onclick="if(globe&&globe.flyToHistorical)globe.flyToHistorical('tohoku',9.0)">
+            <div class="icon" style="background:linear-gradient(135deg,rgba(255,77,109,0.2),rgba(255,77,109,0.05));border-color:rgba(255,77,109,0.3)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ff4d6d" stroke-width="2" stroke-linecap="round"><path d="M3 20l5-8 4 5 4-7 5 10"/></svg></div>
+            <div class="txt"><div class="name">2011 T&#333;hoku &middot; M9.0</div><div class="desc">Japan. Triggered the Fukushima disaster. Shifted Earth's axis by ~17 cm.</div></div>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+  </main>
+
+  <section class="bottom">
+    <div class="chart-panel">
+      <h4>Magnitude Distribution <span class="tag">52,302 events</span></h4>
+      <canvas id="chartMagDist"></canvas>
+      <div class="chart-caption">Heavily skewed toward small earthquakes — a known training challenge.</div>
+    </div>
+    <div class="chart-panel">
+      <h4>Top Station Activity <span class="tag">events recorded</span></h4>
+      <canvas id="chartStationAct"></canvas>
+      <div class="chart-caption">Top 10 most-active receivers in the filtered window.</div>
+    </div>
+    <div class="chart-panel">
+      <h4>Depth Distribution <span class="tag">km</span></h4>
+      <canvas id="chartDepth"></canvas>
+      <div class="chart-caption">Most seismicity within the upper 30 km of crust.</div>
+    </div>
+    <div class="chart-panel">
+      <h4>Model Comparison <span class="tag">MAE · lower is better</span></h4>
+      <canvas id="chartModelComp"></canvas>
+      <div class="chart-caption">LightGBM chosen as V1 production model.</div>
+    </div>
+  </section>
+
+</div>
+
+<script id="app-data" type="application/json">{"stations": [{"id": "AK.RC01", "network": "AK", "code": "RC01", "lat": 61.089, "lon": -149.739, "elev": 390.0, "events": 1109, "avgMag": 3.51, "maxMag": 6.3, "avgSnr": 47.8, "region": "Western US"}, {"id": "AT.PMR", "network": "AT", "code": "PMR", "lat": 61.592, "lon": -149.131, "elev": 100.0, "events": 859, "avgMag": 3.49, "maxMag": 5.8, "avgSnr": 45.6, "region": "Western US"}, {"id": "OK.U32A", "network": "OK", "code": "U32A", "lat": 36.38, "lon": -99.001, "elev": 525.0, "events": 853, "avgMag": 3.31, "maxMag": 5.0, "avgSnr": 37.4, "region": "Central US"}, {"id": "AV.TAFP", "network": "AV", "code": "TAFP", "lat": 51.899, "lon": -177.985, "elev": 440.0, "events": 782, "avgMag": 3.38, "maxMag": 5.8, "avgSnr": 27.0, "region": "Western US"}, {"id": "AK.TRF", "network": "AK", "code": "TRF", "lat": 63.45, "lon": -150.289, "elev": 1712.0, "events": 709, "avgMag": 3.55, "maxMag": 6.3, "avgSnr": 51.5, "region": "Western US"}, {"id": "TA.TUL1", "network": "TA", "code": "TUL1", "lat": 35.91, "lon": -95.792, "elev": 256.0, "events": 696, "avgMag": 3.44, "maxMag": 4.7, "avgSnr": 43.0, "region": "Central US"}, {"id": "AK.SLK", "network": "AK", "code": "SLK", "lat": 60.512, "lon": -150.223, "elev": 655.0, "events": 667, "avgMag": 3.01, "maxMag": 5.7, "avgSnr": 49.6, "region": "Western US"}, {"id": "AK.SKN", "network": "AK", "code": "SKN", "lat": 61.98, "lon": -151.532, "elev": 581.0, "events": 649, "avgMag": 2.92, "maxMag": 5.0, "avgSnr": 50.3, "region": "Western US"}, {"id": "HL.VLMS", "network": "HL", "code": "VLMS", "lat": 37.877, "lon": 20.663, "elev": 431.0, "events": 647, "avgMag": 3.29, "maxMag": 6.1, "avgSnr": 36.4, "region": "Eastern US"}, {"id": "AK.PWL", "network": "AK", "code": "PWL", "lat": 60.858, "lon": -148.333, "elev": 550.0, "events": 644, "avgMag": 3.3, "maxMag": 6.3, "avgSnr": 44.6, "region": "Western US"}, {"id": "AK.SAW", "network": "AK", "code": "SAW", "lat": 61.807, "lon": -148.332, "elev": 781.0, "events": 639, "avgMag": 3.06, "maxMag": 5.7, "avgSnr": 42.2, "region": "Western US"}, {"id": "OK.QUOK", "network": "OK", "code": "QUOK", "lat": 36.171, "lon": -96.708, "elev": 296.0, "events": 606, "avgMag": 3.21, "maxMag": 4.8, "avgSnr": 34.9, "region": "Central US"}, {"id": "AV.SPCG", "network": "AV", "code": "SPCG", "lat": 61.291, "lon": -152.023, "elev": 1329.0, "events": 585, "avgMag": 3.17, "maxMag": 6.3, "avgSnr": 44.6, "region": "Western US"}, {"id": "IU.SNZO", "network": "IU", "code": "SNZO", "lat": -41.309, "lon": 174.704, "elev": 120.0, "events": 578, "avgMag": 3.94, "maxMag": 5.5, "avgSnr": 27.1, "region": "Southern US / Mexico"}, {"id": "AK.RND", "network": "AK", "code": "RND", "lat": 63.406, "lon": -148.86, "elev": 994.0, "events": 573, "avgMag": 3.46, "maxMag": 6.3, "avgSnr": 51.2, "region": "Western US"}, {"id": "AK.WAT7", "network": "AK", "code": "WAT7", "lat": 62.833, "lon": -148.848, "elev": 1232.0, "events": 568, "avgMag": 3.03, "maxMag": 5.2, "avgSnr": 55.8, "region": "Western US"}, {"id": "AK.UNV", "network": "AK", "code": "UNV", "lat": 53.845, "lon": -166.505, "elev": 65.0, "events": 567, "avgMag": 3.56, "maxMag": 6.2, "avgSnr": 32.7, "region": "Western US"}, {"id": "AK.PPLA", "network": "AK", "code": "PPLA", "lat": 62.896, "lon": -152.189, "elev": 1519.0, "events": 529, "avgMag": 3.43, "maxMag": 6.3, "avgSnr": 46.7, "region": "Western US"}, {"id": "HP.SERG", "network": "HP", "code": "SERG", "lat": 38.413, "lon": 22.057, "elev": 480.0, "events": 527, "avgMag": 3.58, "maxMag": 6.0, "avgSnr": 42.9, "region": "Eastern US"}, {"id": "AV.RDJH", "network": "AV", "code": "RDJH", "lat": 60.59, "lon": -152.806, "elev": 1414.0, "events": 501, "avgMag": 3.43, "maxMag": 6.3, "avgSnr": 37.5, "region": "Western US"}, {"id": "AK.WAT1", "network": "AK", "code": "WAT1", "lat": 62.83, "lon": -148.551, "elev": 722.0, "events": 492, "avgMag": 3.21, "maxMag": 6.3, "avgSnr": 53.7, "region": "Western US"}, {"id": "AV.STLK", "network": "AV", "code": "STLK", "lat": 61.498, "lon": -151.835, "elev": 945.0, "events": 488, "avgMag": 2.99, "maxMag": 5.7, "avgSnr": 50.0, "region": "Western US"}, {"id": "NZ.URZ", "network": "NZ", "code": "URZ", "lat": -38.259, "lon": 177.111, "elev": 95.0, "events": 487, "avgMag": 3.99, "maxMag": 5.8, "avgSnr": 41.0, "region": "Southern US / Mexico"}, {"id": "CI.SDR", "network": "CI", "code": "SDR", "lat": 32.736, "lon": -116.942, "elev": 113.0, "events": 478, "avgMag": 3.07, "maxMag": 5.0, "avgSnr": 36.4, "region": "Western US"}, {"id": "AT.SDPT", "network": "AT", "code": "SDPT", "lat": 55.349, "lon": -160.477, "elev": 74.0, "events": 454, "avgMag": 3.62, "maxMag": 6.2, "avgSnr": 27.6, "region": "Western US"}, {"id": "HP.PDO", "network": "HP", "code": "PDO", "lat": 38.599, "lon": 21.183, "elev": 227.0, "events": 454, "avgMag": 3.33, "maxMag": 5.2, "avgSnr": 36.3, "region": "Eastern US"}, {"id": "AK.SCM", "network": "AK", "code": "SCM", "lat": 61.832, "lon": -147.329, "elev": 1050.0, "events": 449, "avgMag": 3.37, "maxMag": 5.8, "avgSnr": 47.2, "region": "Western US"}, {"id": "AV.SPCR", "network": "AV", "code": "SPCR", "lat": 61.2, "lon": -152.209, "elev": 984.0, "events": 436, "avgMag": 3.39, "maxMag": 6.3, "avgSnr": 40.5, "region": "Western US"}, {"id": "AK.WAT6", "network": "AK", "code": "WAT6", "lat": 62.581, "lon": -147.74, "elev": 1681.0, "events": 427, "avgMag": 3.21, "maxMag": 5.2, "avgSnr": 54.1, "region": "Western US"}, {"id": "HL.VAM", "network": "HL", "code": "VAM", "lat": 35.407, "lon": 24.2, "elev": 225.0, "events": 403, "avgMag": 3.69, "maxMag": 6.1, "avgSnr": 32.8, "region": "Eastern US"}, {"id": "IU.TATO", "network": "IU", "code": "TATO", "lat": 24.974, "lon": 121.497, "elev": 160.0, "events": 401, "avgMag": 4.13, "maxMag": 6.2, "avgSnr": 35.8, "region": "Southern US / Mexico"}, {"id": "HL.RLS", "network": "HL", "code": "RLS", "lat": 38.056, "lon": 21.465, "elev": 97.0, "events": 394, "avgMag": 3.65, "maxMag": 6.1, "avgSnr": 34.6, "region": "Eastern US"}, {"id": "CI.WES", "network": "CI", "code": "WES", "lat": 32.759, "lon": -115.732, "elev": -8.0, "events": 386, "avgMag": 3.03, "maxMag": 4.6, "avgSnr": 28.0, "region": "Western US"}, {"id": "N4.T35B", "network": "N4", "code": "T35B", "lat": 36.916, "lon": -96.512, "elev": 413.0, "events": 369, "avgMag": 3.07, "maxMag": 4.3, "avgSnr": 39.2, "region": "Central US"}, {"id": "AZ.WMC", "network": "AZ", "code": "WMC", "lat": 33.574, "lon": -116.675, "elev": 1271.0, "events": 364, "avgMag": 2.95, "maxMag": 4.7, "avgSnr": 39.2, "region": "Western US"}, {"id": "AZ.PFO", "network": "AZ", "code": "PFO", "lat": 33.612, "lon": -116.459, "elev": 1259.0, "events": 362, "avgMag": 3.1, "maxMag": 5.5, "avgSnr": 45.3, "region": "Western US"}, {"id": "AV.RED", "network": "AV", "code": "RED", "lat": 60.42, "lon": -152.774, "elev": 1071.0, "events": 360, "avgMag": 3.57, "maxMag": 6.3, "avgSnr": 35.2, "region": "Western US"}, {"id": "AZ.RDM", "network": "AZ", "code": "RDM", "lat": 33.63, "lon": -116.848, "elev": 1365.0, "events": 355, "avgMag": 2.97, "maxMag": 4.6, "avgSnr": 49.6, "region": "Western US"}, {"id": "SV.SNET", "network": "SV", "code": "SNET", "lat": 13.687, "lon": -89.231, "elev": 775.0, "events": 354, "avgMag": 3.99, "maxMag": 6.4, "avgSnr": 26.8, "region": "Southern US / Mexico"}, {"id": "OK.W35A", "network": "OK", "code": "W35A", "lat": 35.153, "lon": -96.875, "elev": 322.0, "events": 354, "avgMag": 3.5, "maxMag": 4.8, "avgSnr": 42.6, "region": "Central US"}, {"id": "AV.SPCP", "network": "AV", "code": "SPCP", "lat": 61.266, "lon": -152.155, "elev": 1616.0, "events": 346, "avgMag": 3.21, "maxMag": 6.3, "avgSnr": 40.8, "region": "Western US"}, {"id": "FR.SAOF", "network": "FR", "code": "SAOF", "lat": 43.986, "lon": 7.553, "elev": 595.0, "events": 342, "avgMag": 3.05, "maxMag": 5.5, "avgSnr": 31.4, "region": "Eastern US"}, {"id": "US.WVOR", "network": "US", "code": "WVOR", "lat": 42.434, "lon": -118.637, "elev": 1344.0, "events": 341, "avgMag": 2.96, "maxMag": 4.7, "avgSnr": 43.7, "region": "Western US"}, {"id": "AK.PAX", "network": "AK", "code": "PAX", "lat": 62.97, "lon": -145.47, "elev": 1150.0, "events": 337, "avgMag": 3.6, "maxMag": 4.9, "avgSnr": 46.9, "region": "Western US"}, {"id": "AZ.SMER", "network": "AZ", "code": "SMER", "lat": 33.458, "lon": -117.171, "elev": 356.0, "events": 318, "avgMag": 2.96, "maxMag": 5.2, "avgSnr": 37.7, "region": "Western US"}, {"id": "KZ.PDGK", "network": "KZ", "code": "PDGK", "lat": 43.328, "lon": 79.485, "elev": 1290.0, "events": 316, "avgMag": 3.24, "maxMag": 4.9, "avgSnr": 31.2, "region": "Eastern US"}, {"id": "TA.Q20K", "network": "TA", "code": "Q20K", "lat": 58.61, "lon": -152.394, "elev": 180.0, "events": 312, "avgMag": 3.18, "maxMag": 5.7, "avgSnr": 32.4, "region": "Western US"}, {"id": "C1.TA02", "network": "C1", "code": "TA02", "lat": -20.27, "lon": -70.131, "elev": 86.0, "events": 305, "avgMag": 4.16, "maxMag": 5.8, "avgSnr": 28.5, "region": "Southern US / Mexico"}, {"id": "PR.STVI", "network": "PR", "code": "STVI", "lat": 18.353, "lon": -64.962, "elev": 377.0, "events": 303, "avgMag": 3.16, "maxMag": 5.3, "avgSnr": 25.4, "region": "Southern US / Mexico"}, {"id": "AV.RDWB", "network": "AV", "code": "RDWB", "lat": 60.487, "lon": -152.843, "elev": 1546.0, "events": 301, "avgMag": 3.07, "maxMag": 6.3, "avgSnr": 40.4, "region": "Western US"}, {"id": "PR.UUPR", "network": "PR", "code": "UUPR", "lat": 18.253, "lon": -66.72, "elev": 201.0, "events": 299, "avgMag": 2.99, "maxMag": 4.4, "avgSnr": 26.1, "region": "Southern US / Mexico"}, {"id": "CI.PASC", "network": "CI", "code": "PASC", "lat": 34.171, "lon": -118.185, "elev": 341.0, "events": 299, "avgMag": 3.03, "maxMag": 4.6, "avgSnr": 35.0, "region": "Western US"}, {"id": "UW.TREE", "network": "UW", "code": "TREE", "lat": 42.726, "lon": -120.893, "elev": 1887.0, "events": 298, "avgMag": 2.94, "maxMag": 4.6, "avgSnr": 40.9, "region": "Western US"}, {"id": "AV.WESP", "network": "AV", "code": "WESP", "lat": 54.493, "lon": -164.723, "elev": 937.0, "events": 294, "avgMag": 3.43, "maxMag": 6.2, "avgSnr": 33.5, "region": "Western US"}, {"id": "AV.PLK3", "network": "AV", "code": "PLK3", "lat": 57.688, "lon": -156.269, "elev": 494.0, "events": 288, "avgMag": 3.35, "maxMag": 4.7, "avgSnr": 29.2, "region": "Western US"}, {"id": "AK.SSN", "network": "AK", "code": "SSN", "lat": 61.464, "lon": -150.747, "elev": 1306.0, "events": 286, "avgMag": 2.8, "maxMag": 5.2, "avgSnr": 43.0, "region": "Western US"}, {"id": "AK.WAT2", "network": "AK", "code": "WAT2", "lat": 62.963, "lon": -148.585, "elev": 1366.0, "events": 281, "avgMag": 3.42, "maxMag": 6.3, "avgSnr": 57.4, "region": "Western US"}, {"id": "AZ.TRO", "network": "AZ", "code": "TRO", "lat": 33.523, "lon": -116.426, "elev": 2628.0, "events": 272, "avgMag": 3.05, "maxMag": 4.8, "avgSnr": 43.9, "region": "Western US"}, {"id": "BC.RMX", "network": "BC", "code": "RMX", "lat": 32.553, "lon": -116.029, "elev": 1278.0, "events": 270, "avgMag": 3.05, "maxMag": 5.0, "avgSnr": 26.7, "region": "Western US"}, {"id": "AZ.SND", "network": "AZ", "code": "SND", "lat": 33.552, "lon": -116.613, "elev": 1358.0, "events": 265, "avgMag": 2.96, "maxMag": 4.8, "avgSnr": 44.2, "region": "Western US"}, {"id": "GO.TBLG", "network": "GO", "code": "TBLG", "lat": 41.731, "lon": 44.738, "elev": 510.0, "events": 265, "avgMag": 3.32, "maxMag": 5.6, "avgSnr": 28.8, "region": "Eastern US"}, {"id": "CI.PSD", "network": "CI", "code": "PSD", "lat": 33.824, "lon": -116.55, "elev": 144.0, "events": 261, "avgMag": 3.02, "maxMag": 4.7, "avgSnr": 31.7, "region": "Western US"}, {"id": "HL.PRK", "network": "HL", "code": "PRK", "lat": 39.246, "lon": 26.265, "elev": 130.0, "events": 259, "avgMag": 3.1, "maxMag": 5.2, "avgSnr": 35.0, "region": "Eastern US"}, {"id": "CI.SAL", "network": "CI", "code": "SAL", "lat": 33.28, "lon": -115.986, "elev": 14.0, "events": 257, "avgMag": 3.16, "maxMag": 5.0, "avgSnr": 28.8, "region": "Western US"}, {"id": "HL.RDO", "network": "HL", "code": "RDO", "lat": 41.145, "lon": 25.536, "elev": 116.0, "events": 255, "avgMag": 3.24, "maxMag": 5.2, "avgSnr": 33.0, "region": "Eastern US"}, {"id": "CI.SVD", "network": "CI", "code": "SVD", "lat": 34.106, "lon": -117.098, "elev": 605.0, "events": 253, "avgMag": 3.09, "maxMag": 5.5, "avgSnr": 32.1, "region": "Western US"}, {"id": "CI.SDG", "network": "CI", "code": "SDG", "lat": 32.784, "lon": -117.138, "elev": 101.0, "events": 253, "avgMag": 3.33, "maxMag": 5.7, "avgSnr": 28.6, "region": "Western US"}, {"id": "CI.RVR", "network": "CI", "code": "RVR", "lat": 33.994, "lon": -117.375, "elev": 266.0, "events": 250, "avgMag": 3.11, "maxMag": 5.4, "avgSnr": 31.2, "region": "Western US"}, {"id": "AK.SII", "network": "AK", "code": "SII", "lat": 56.559, "lon": -154.184, "elev": 492.0, "events": 250, "avgMag": 3.46, "maxMag": 5.2, "avgSnr": 30.2, "region": "Western US"}, {"id": "HT.SOH", "network": "HT", "code": "SOH", "lat": 40.822, "lon": 23.354, "elev": 670.0, "events": 247, "avgMag": 3.37, "maxMag": 5.3, "avgSnr": 38.7, "region": "Eastern US"}, {"id": "AK.WRH", "network": "AK", "code": "WRH", "lat": 64.472, "lon": -148.092, "elev": 329.0, "events": 247, "avgMag": 3.53, "maxMag": 5.1, "avgSnr": 45.9, "region": "Western US"}, {"id": "KC.TARG", "network": "KC", "code": "TARG", "lat": 41.729, "lon": 77.805, "elev": 3530.0, "events": 239, "avgMag": 3.38, "maxMag": 4.9, "avgSnr": 35.5, "region": "Eastern US"}, {"id": "NN.YER", "network": "NN", "code": "YER", "lat": 38.985, "lon": -119.241, "elev": 1857.0, "events": 237, "avgMag": 2.93, "maxMag": 5.6, "avgSnr": 46.8, "region": "Western US"}, {"id": "KR.PRZ", "network": "KR", "code": "PRZ", "lat": 42.5, "lon": 78.4, "elev": 1835.0, "events": 232, "avgMag": 3.7, "maxMag": 5.4, "avgSnr": 27.0, "region": "Eastern US"}, {"id": "BK.WDC", "network": "BK", "code": "WDC", "lat": 40.58, "lon": -122.541, "elev": 268.0, "events": 228, "avgMag": 3.31, "maxMag": 5.4, "avgSnr": 37.6, "region": "Western US"}, {"id": "HP.PYL", "network": "HP", "code": "PYL", "lat": 36.895, "lon": 21.742, "elev": 226.0, "events": 219, "avgMag": 3.69, "maxMag": 5.4, "avgSnr": 36.7, "region": "Eastern US"}, {"id": "CI.VTV", "network": "CI", "code": "VTV", "lat": 34.561, "lon": -117.33, "elev": 843.0, "events": 216, "avgMag": 3.16, "maxMag": 5.4, "avgSnr": 31.6, "region": "Western US"}, {"id": "PR.PCDR", "network": "PR", "code": "PCDR", "lat": 18.514, "lon": -68.381, "elev": 10.0, "events": 212, "avgMag": 3.4, "maxMag": 5.8, "avgSnr": 25.3, "region": "Southern US / Mexico"}, {"id": "C1.VA03", "network": "C1", "code": "VA03", "lat": -32.764, "lon": -70.551, "elev": 1053.0, "events": 206, "avgMag": 4.28, "maxMag": 6.3, "avgSnr": 48.9, "region": "Southern US / Mexico"}, {"id": "CI.PER", "network": "CI", "code": "PER", "lat": 33.862, "lon": -117.205, "elev": 468.0, "events": 204, "avgMag": 3.04, "maxMag": 5.4, "avgSnr": 35.3, "region": "Western US"}, {"id": "AK.PNL", "network": "AK", "code": "PNL", "lat": 59.667, "lon": -139.401, "elev": 586.0, "events": 202, "avgMag": 3.25, "maxMag": 6.3, "avgSnr": 37.6, "region": "Western US"}, {"id": "BK.SAO", "network": "BK", "code": "SAO", "lat": 36.764, "lon": -121.447, "elev": 317.0, "events": 199, "avgMag": 3.22, "maxMag": 5.6, "avgSnr": 49.7, "region": "Western US"}, {"id": "HT.THE", "network": "HT", "code": "THE", "lat": 40.632, "lon": 22.963, "elev": 132.0, "events": 197, "avgMag": 3.45, "maxMag": 5.3, "avgSnr": 29.8, "region": "Eastern US"}, {"id": "CI.SWS", "network": "CI", "code": "SWS", "lat": 32.945, "lon": -115.8, "elev": 140.0, "events": 185, "avgMag": 3.05, "maxMag": 4.7, "avgSnr": 37.3, "region": "Western US"}, {"id": "HP.UPR", "network": "HP", "code": "UPR", "lat": 38.284, "lon": 21.786, "elev": 138.0, "events": 183, "avgMag": 3.46, "maxMag": 5.1, "avgSnr": 33.3, "region": "Eastern US"}, {"id": "AV.RDSO", "network": "AV", "code": "RDSO", "lat": 60.454, "lon": -152.743, "elev": 1557.0, "events": 180, "avgMag": 3.01, "maxMag": 4.5, "avgSnr": 39.9, "region": "Western US"}, {"id": "AV.RDT", "network": "AV", "code": "RDT", "lat": 60.573, "lon": -152.407, "elev": 930.0, "events": 180, "avgMag": 2.88, "maxMag": 4.5, "avgSnr": 46.9, "region": "Western US"}, {"id": "AV.SPCN", "network": "AV", "code": "SPCN", "lat": 61.224, "lon": -152.185, "elev": 735.0, "events": 179, "avgMag": 3.3, "maxMag": 4.9, "avgSnr": 39.0, "region": "Western US"}, {"id": "CI.SLR", "network": "CI", "code": "SLR", "lat": 33.834, "lon": -116.797, "elev": 1567.0, "events": 178, "avgMag": 3.0, "maxMag": 4.3, "avgSnr": 41.6, "region": "Western US"}, {"id": "NN.PNT", "network": "NN", "code": "PNT", "lat": 39.089, "lon": -119.6, "elev": 2076.0, "events": 177, "avgMag": 2.94, "maxMag": 5.6, "avgSnr": 43.9, "region": "Western US"}, {"id": "CI.VES", "network": "CI", "code": "VES", "lat": 35.841, "lon": -119.085, "elev": 154.0, "events": 175, "avgMag": 3.14, "maxMag": 5.4, "avgSnr": 35.4, "region": "Western US"}, {"id": "HV.TOUO", "network": "HV", "code": "TOUO", "lat": 19.504, "lon": -155.703, "elev": 2535.0, "events": 170, "avgMag": 2.98, "maxMag": 5.7, "avgSnr": 39.2, "region": "Southern US / Mexico"}, {"id": "NN.RYN", "network": "NN", "code": "RYN", "lat": 38.628, "lon": -118.522, "elev": 1651.0, "events": 169, "avgMag": 3.08, "maxMag": 5.3, "avgSnr": 53.7, "region": "Western US"}, {"id": "LB.TPH", "network": "LB", "code": "TPH", "lat": 38.075, "lon": -117.222, "elev": 1883.0, "events": 166, "avgMag": 3.0, "maxMag": 5.6, "avgSnr": 42.4, "region": "Western US"}, {"id": "BC.SJX", "network": "BC", "code": "SJX", "lat": 32.005, "lon": -115.948, "elev": 1616.0, "events": 165, "avgMag": 3.01, "maxMag": 5.0, "avgSnr": 45.0, "region": "Western US"}, {"id": "CI.PDU", "network": "CI", "code": "PDU", "lat": 34.121, "lon": -117.638, "elev": 445.0, "events": 164, "avgMag": 3.07, "maxMag": 5.4, "avgSnr": 30.6, "region": "Western US"}, {"id": "HL.PLG", "network": "HL", "code": "PLG", "lat": 40.373, "lon": 23.444, "elev": 566.0, "events": 159, "avgMag": 3.4, "maxMag": 5.3, "avgSnr": 41.0, "region": "Eastern US"}, {"id": "CI.RRX", "network": "CI", "code": "RRX", "lat": 34.875, "lon": -116.997, "elev": 676.0, "events": 159, "avgMag": 3.12, "maxMag": 4.5, "avgSnr": 28.2, "region": "Western US"}, {"id": "HL.PTL", "network": "HL", "code": "PTL", "lat": 38.047, "lon": 23.864, "elev": 500.0, "events": 157, "avgMag": 3.65, "maxMag": 5.6, "avgSnr": 33.6, "region": "Eastern US"}, {"id": "CI.TOR", "network": "CI", "code": "TOR", "lat": 33.575, "lon": -116.226, "elev": 4.0, "events": 156, "avgMag": 3.01, "maxMag": 5.0, "avgSnr": 37.8, "region": "Western US"}, {"id": "BC.SFX", "network": "BC", "code": "SFX", "lat": 31.038, "lon": -114.851, "elev": 39.0, "events": 156, "avgMag": 3.07, "maxMag": 5.0, "avgSnr": 33.0, "region": "Central US"}, {"id": "PM.PVAQ", "network": "PM", "code": "PVAQ", "lat": 37.404, "lon": -7.717, "elev": 200.0, "events": 152, "avgMag": 3.35, "maxMag": 4.6, "avgSnr": 29.0, "region": "Eastern US"}, {"id": "HA.THAL", "network": "HA", "code": "THAL", "lat": 38.036, "lon": 22.663, "elev": 196.0, "events": 151, "avgMag": 3.75, "maxMag": 5.3, "avgSnr": 39.1, "region": "Eastern US"}, {"id": "AT.SVW2", "network": "AT", "code": "SVW2", "lat": 61.108, "lon": -155.622, "elev": 499.0, "events": 146, "avgMag": 3.67, "maxMag": 6.3, "avgSnr": 34.3, "region": "Western US"}, {"id": "RO.VRI", "network": "RO", "code": "VRI", "lat": 45.866, "lon": 26.728, "elev": 475.0, "events": 143, "avgMag": 3.61, "maxMag": 5.2, "avgSnr": 49.7, "region": "Eastern US"}, {"id": "PM.PFVI", "network": "PM", "code": "PFVI", "lat": 37.133, "lon": -8.827, "elev": 189.0, "events": 143, "avgMag": 3.49, "maxMag": 5.0, "avgSnr": 24.7, "region": "Eastern US"}, {"id": "CI.VCS", "network": "CI", "code": "VCS", "lat": 34.484, "lon": -118.118, "elev": 992.0, "events": 138, "avgMag": 3.01, "maxMag": 5.4, "avgSnr": 33.7, "region": "Western US"}, {"id": "HT.PAIG", "network": "HT", "code": "PAIG", "lat": 39.936, "lon": 23.677, "elev": 217.0, "events": 135, "avgMag": 3.4, "maxMag": 5.4, "avgSnr": 44.5, "region": "Eastern US"}, {"id": "NN.WVA", "network": "NN", "code": "WVA", "lat": 39.944, "lon": -119.825, "elev": 1670.0, "events": 134, "avgMag": 2.93, "maxMag": 4.4, "avgSnr": 48.4, "region": "Western US"}, {"id": "CI.PMD", "network": "CI", "code": "PMD", "lat": 33.648, "lon": -116.378, "elev": 296.0, "events": 134, "avgMag": 3.06, "maxMag": 5.0, "avgSnr": 42.9, "region": "Western US"}, {"id": "TA.TCOL", "network": "TA", "code": "TCOL", "lat": 64.874, "lon": -147.862, "elev": 178.0, "events": 132, "avgMag": 3.77, "maxMag": 5.1, "avgSnr": 41.5, "region": "Western US"}, {"id": "TA.Q19K", "network": "TA", "code": "Q19K", "lat": 58.929, "lon": -153.645, "elev": 631.0, "events": 131, "avgMag": 2.92, "maxMag": 5.1, "avgSnr": 29.2, "region": "Western US"}, {"id": "NN.WAK", "network": "NN", "code": "WAK", "lat": 38.504, "lon": -119.438, "elev": 1890.0, "events": 131, "avgMag": 2.9, "maxMag": 4.8, "avgSnr": 48.2, "region": "Western US"}, {"id": "CI.RSS", "network": "CI", "code": "RSS", "lat": 33.973, "lon": -117.327, "elev": 298.0, "events": 130, "avgMag": 3.28, "maxMag": 5.4, "avgSnr": 28.1, "region": "Western US"}, {"id": "AZ.SOL", "network": "AZ", "code": "SOL", "lat": 32.841, "lon": -117.248, "elev": 245.0, "events": 130, "avgMag": 3.22, "maxMag": 5.4, "avgSnr": 30.1, "region": "Western US"}, {"id": "AK.RDOG", "network": "AK", "code": "RDOG", "lat": 68.054, "lon": -162.908, "elev": 423.0, "events": 130, "avgMag": 3.57, "maxMag": 5.7, "avgSnr": 47.5, "region": "Western US"}, {"id": "CI.TIN", "network": "CI", "code": "TIN", "lat": 37.054, "lon": -118.23, "elev": 1197.0, "events": 130, "avgMag": 3.41, "maxMag": 5.3, "avgSnr": 34.1, "region": "Western US"}, {"id": "TA.R18K", "network": "TA", "code": "R18K", "lat": 57.566, "lon": -154.452, "elev": 39.0, "events": 124, "avgMag": 3.09, "maxMag": 5.5, "avgSnr": 35.8, "region": "Western US"}, {"id": "CI.SRN", "network": "CI", "code": "SRN", "lat": 33.829, "lon": -117.789, "elev": 208.0, "events": 124, "avgMag": 3.12, "maxMag": 5.4, "avgSnr": 32.4, "region": "Western US"}, {"id": "HA.SKIA", "network": "HA", "code": "SKIA", "lat": 39.166, "lon": 23.466, "elev": 325.0, "events": 122, "avgMag": 3.47, "maxMag": 5.3, "avgSnr": 34.8, "region": "Eastern US"}], "events": [{"lat": 14.668, "lon": -92.091, "depth": 74.1, "mag": 6.4, "magType": "mw", "time": "2013-09-07 00:13:29.91", "distance": 327.2, "snr": 47.1}, {"lat": 57.557, "lon": -142.86, "depth": 19.0, "mag": 6.3, "magType": "mw", "time": "2012-11-12 20:42:15.87", "distance": 309.2, "snr": 65.9}, {"lat": 61.986, "lon": -151.916, "depth": 106.9, "mag": 6.3, "magType": "mw", "time": "2014-09-25 17:51:17.94", "distance": 102.4, "snr": 94.3}, {"lat": 61.986, "lon": -151.916, "depth": 106.9, "mag": 6.3, "magType": "mw", "time": "2014-09-25 17:51:17.94", "distance": 228.8, "snr": 109.5}, {"lat": 61.986, "lon": -151.916, "depth": 106.9, "mag": 6.3, "magType": "mw", "time": "2014-09-25 17:51:17.94", "distance": 153.0, "snr": 100.3}, {"lat": 59.894, "lon": -153.196, "depth": 119.3, "mag": 6.3, "magType": "ms", "time": "2015-07-29 02:35:59.000000", "distance": 80.6, "snr": 88.7}, {"lat": 61.986, "lon": -151.916, "depth": 106.9, "mag": 6.3, "magType": "mw", "time": "2014-09-25 17:51:17.94", "distance": 174.3, "snr": 93.5}, {"lat": 59.894, "lon": -153.196, "depth": 119.3, "mag": 6.3, "magType": "ms", "time": "2015-07-29 02:35:59.000000", "distance": 63.1, "snr": 46.1}, {"lat": 61.986, "lon": -151.916, "depth": 106.9, "mag": 6.3, "magType": "mw", "time": "2014-09-25 17:51:17.94", "distance": 222.4, "snr": 93.9}, {"lat": 61.986, "lon": -151.916, "depth": 106.9, "mag": 6.3, "magType": "mw", "time": "2014-09-25 17:51:17.94", "distance": 77.7, "snr": 98.1}, {"lat": 59.894, "lon": -153.196, "depth": 119.3, "mag": 6.3, "magType": "ms", "time": "2015-07-29 02:35:59.000000", "distance": 168.4, "snr": 93.0}, {"lat": 61.986, "lon": -151.916, "depth": 106.9, "mag": 6.3, "magType": "mw", "time": "2014-09-25 17:51:17.94", "distance": 81.3, "snr": 88.2}, {"lat": 59.894, "lon": -153.196, "depth": 119.3, "mag": 6.3, "magType": "ms", "time": "2015-07-29 02:35:59.000000", "distance": 163.1, "snr": 90.6}, {"lat": 61.986, "lon": -151.916, "depth": 106.9, "mag": 6.3, "magType": "mw", "time": "2014-09-25 17:51:17.94", "distance": 89.0, "snr": 84.9}, {"lat": 61.986, "lon": -151.916, "depth": 106.9, "mag": 6.3, "magType": "mw", "time": "2014-09-25 17:51:17.94", "distance": 80.7, "snr": 97.7}, {"lat": 61.986, "lon": -151.916, "depth": 106.9, "mag": 6.3, "magType": "mw", "time": "2014-09-25 17:51:17.94", "distance": 220.0, "snr": 93.1}, {"lat": 61.986, "lon": -151.916, "depth": 106.9, "mag": 6.3, "magType": "mw", "time": "2014-09-25 17:51:17.94", "distance": 183.1, "snr": 105.9}, {"lat": -32.648, "lon": -67.15, "depth": 172.7, "mag": 6.3, "magType": "mw", "time": "2015-02-02 10:49:48.44", "distance": 319.1, "snr": 74.5}, {"lat": 61.986, "lon": -151.916, "depth": 106.9, "mag": 6.3, "magType": "mw", "time": "2014-09-25 17:51:17.94", "distance": 197.7, "snr": 92.3}, {"lat": 61.986, "lon": -151.916, "depth": 106.9, "mag": 6.3, "magType": "mw", "time": "2014-09-25 17:51:17.94", "distance": 203.3, "snr": 104.2}, {"lat": 61.945, "lon": -151.816, "depth": 108.9, "mag": 6.2, "magType": "ml", "time": "2014-09-25 17:51:17.000000", "distance": 221.9, "snr": 109.8}, {"lat": 61.945, "lon": -151.816, "depth": 108.9, "mag": 6.2, "magType": "ml", "time": "2014-09-25 17:51:17.000000", "distance": 146.0, "snr": 98.5}, {"lat": 53.861, "lon": -164.035, "depth": 40.7, "mag": 6.2, "magType": "mw", "time": "2005-11-20 12:53:02.95", "distance": 283.4, "snr": 56.5}, {"lat": 61.945, "lon": -151.816, "depth": 108.9, "mag": 6.2, "magType": "ml", "time": "2014-09-25 17:51:17.000000", "distance": 85.5, "snr": 83.2}, {"lat": 24.339, "lon": 122.254, "depth": 58.2, "mag": 6.2, "magType": "mw", "time": "2007-09-06 17:51:27.17", "distance": 103.9, "snr": 80.0}, {"lat": 52.472, "lon": -167.422, "depth": 12.3, "mag": 6.2, "magType": "mw", "time": "2012-08-10 18:37:42.87", "distance": 164.7, "snr": 63.8}, {"lat": 52.472, "lon": -167.422, "depth": 12.3, "mag": 6.2, "magType": "mw", "time": "2012-08-10 18:37:42.87", "distance": 287.5, "snr": 42.9}, {"lat": 38.191, "lon": 20.507, "depth": 13.8, "mag": 6.1, "magType": "mw", "time": "2014-01-26 13:55:43.33", "distance": 85.3, "snr": 68.8}, {"lat": 34.424, "lon": 25.186, "depth": 25.0, "mag": 6.1, "magType": "mw", "time": "2013-06-16 21:39:06.60", "distance": 141.5, "snr": 72.3}, {"lat": 38.191, "lon": 20.507, "depth": 13.8, "mag": 6.1, "magType": "mw", "time": "2014-01-26 13:55:43.33", "distance": 37.5, "snr": 76.8}, {"lat": 60.349, "lon": -140.333, "depth": 10.0, "mag": 6.0, "magType": "mb", "time": "2014-07-17 11:49:33.000000", "distance": 55.9, "snr": 96.2}, {"lat": 38.255, "lon": 20.437, "depth": 14.5, "mag": 6.0, "magType": "mw", "time": "2014-02-03 03:08:46.33", "distance": 142.7, "snr": 56.8}, {"lat": 23.479, "lon": 121.71, "depth": 44.0, "mag": 6.0, "magType": "mw", "time": "2003-06-10 08:40:30.81", "distance": 166.9, "snr": 72.5}, {"lat": 38.255, "lon": 20.437, "depth": 14.5, "mag": 6.0, "magType": "mw", "time": "2014-02-03 03:08:46.33", "distance": 46.5, "snr": 82.4}, {"lat": 52.257, "lon": -169.346, "depth": 35.0, "mag": 5.9, "magType": "mwc", "time": "2015-07-27 07:40:31.120000", "distance": 259.6, "snr": 50.8}, {"lat": 18.114, "lon": -68.359, "depth": 99.7, "mag": 5.8, "magType": "mw", "time": "2014-05-28 21:15:05.40", "distance": 44.4, "snr": 79.6}, {"lat": 60.029, "lon": -152.236, "depth": 91.6, "mag": 5.8, "magType": "mw", "time": "2014-05-10 14:16:08.74", "distance": 242.6, "snr": 74.7}, {"lat": 54.427, "lon": -161.513, "depth": 31.0, "mag": 5.8, "magType": "mb", "time": "2018-12-31 02:35:37.670000", "distance": 104.6, "snr": 68.1}, {"lat": 60.029, "lon": -152.236, "depth": 91.6, "mag": 5.8, "magType": "mw", "time": "2014-05-10 14:16:08.74", "distance": 180.8, "snr": 98.2}, {"lat": 60.029, "lon": -152.236, "depth": 91.6, "mag": 5.8, "magType": "mw", "time": "2014-05-10 14:16:08.74", "distance": 333.3, "snr": 81.9}, {"lat": 37.91, "lon": -77.936, "depth": 6.0, "mag": 5.8, "magType": "mw", "time": "2011-08-23 17:51:04.250000", "distance": 129.0, "snr": 81.3}, {"lat": -19.97, "lon": -70.815, "depth": 5.4, "mag": 5.8, "magType": "mw", "time": "2014-06-19 09:38:35.16", "distance": 93.5, "snr": 87.4}, {"lat": -19.81, "lon": -71.004, "depth": 12.2, "mag": 5.8, "magType": "mww", "time": "2014-06-20 20:22:27.110000", "distance": 119.7, "snr": 80.0}, {"lat": -19.97, "lon": -70.815, "depth": 5.4, "mag": 5.8, "magType": "mw", "time": "2014-06-19 09:38:35.16", "distance": 78.9, "snr": 54.3}, {"lat": -19.81, "lon": -70.832, "depth": 14.9, "mag": 5.8, "magType": "mw", "time": "2014-06-19 19:54:05.43", "distance": 89.3, "snr": 52.1}, {"lat": 24.463, "lon": 122.163, "depth": 23.2, "mag": 5.8, "magType": "mw", "time": "2003-06-09 01:52:48.10", "distance": 88.0, "snr": 81.1}, {"lat": 24.704, "lon": 121.906, "depth": 10.8, "mag": 5.8, "magType": "mw", "time": "2005-03-05 19:06:51.88", "distance": 51.0, "snr": 62.0}, {"lat": 24.006, "lon": 122.161, "depth": 37.2, "mag": 5.8, "magType": "mw", "time": "2005-09-06 01:16:01.55", "distance": 126.6, "snr": 58.6}, {"lat": -36.235, "lon": 178.03, "depth": 198.4, "mag": 5.8, "magType": "mw", "time": "2013-02-16 05:16:16.76", "distance": 239.0, "snr": 83.4}, {"lat": 52.086, "lon": 178.41, "depth": 116.9, "mag": 5.76, "magType": "mb", "time": "2014-07-03 19:06:48.64", "distance": 248.4, "snr": 41.1}, {"lat": 58.349, "lon": -137.163, "depth": 3.1, "mag": 5.75, "magType": "mb", "time": "2014-07-25 10:54:48.67", "distance": 195.2, "snr": 20.6}, {"lat": 58.349, "lon": -137.163, "depth": 3.1, "mag": 5.75, "magType": "mb", "time": "2014-07-25 10:54:48.67", "distance": 180.9, "snr": 29.7}, {"lat": 19.33, "lon": -155.018, "depth": 6.5, "mag": 5.73, "magType": "ml", "time": "2018-05-04 21:32:44.060000", "distance": 71.6, "snr": 55.6}, {"lat": 19.33, "lon": -155.018, "depth": 6.5, "mag": 5.73, "magType": "ml", "time": "2018-05-04 21:32:44.060000", "distance": 74.3, "snr": 87.7}, {"lat": 32.705, "lon": -115.911, "depth": 8.8, "mag": 5.71, "magType": "mw", "time": "2010-06-15 04:26:58.240000", "distance": 115.1, "snr": 74.2}, {"lat": 61.282, "lon": -149.957, "depth": 40.8, "mag": 5.7, "magType": "ml", "time": "2018-11-30 17:35:37.222000", "distance": 55.7, "snr": 47.0}, {"lat": 59.028, "lon": -136.779, "depth": 12.9, "mag": 5.7, "magType": "mw", "time": "2014-06-04 11:58:58.62", "distance": 165.3, "snr": 91.8}, {"lat": 59.955, "lon": -153.266, "depth": 143.3, "mag": 5.7, "magType": "ml", "time": "2018-11-21 18:21:44.289000", "distance": 157.3, "snr": 87.6}, {"lat": 59.955, "lon": -153.266, "depth": 143.3, "mag": 5.7, "magType": "ml", "time": "2018-11-21 18:21:44.289000", "distance": 74.9, "snr": 86.1}, {"lat": 67.706, "lon": -162.502, "depth": 16.7, "mag": 5.7, "magType": "mw", "time": "2014-04-18 18:56:47.54", "distance": 42.5, "snr": 77.8}, {"lat": 67.695, "lon": -162.146, "depth": 11.8, "mag": 5.7, "magType": "mw", "time": "2014-06-16 12:01:08.72", "distance": 51.3, "snr": 46.9}, {"lat": 61.664, "lon": -151.962, "depth": 114.2, "mag": 5.7, "magType": "ms", "time": "2015-06-24 22:32:21.000000", "distance": 145.4, "snr": 38.3}, {"lat": 61.282, "lon": -149.957, "depth": 40.8, "mag": 5.7, "magType": "ml", "time": "2018-11-30 17:35:37.222000", "distance": 103.9, "snr": 50.1}, {"lat": 53.61, "lon": -163.247, "depth": 2.1, "mag": 5.7, "magType": "mw", "time": "2003-11-27 06:07:00.38", "distance": 264.1, "snr": 33.4}, {"lat": 53.897, "lon": -164.044, "depth": 42.2, "mag": 5.7, "magType": "mw", "time": "2005-11-22 15:09:24.07", "distance": 281.4, "snr": 53.6}, {"lat": 59.028, "lon": -136.779, "depth": 12.9, "mag": 5.7, "magType": "mw", "time": "2014-06-04 11:58:58.62", "distance": 235.7, "snr": 63.2}, {"lat": 59.452, "lon": -137.131, "depth": 3.1, "mag": 5.7, "magType": "mw", "time": "2007-01-09 15:49:32.53", "distance": 102.2, "snr": 79.3}, {"lat": 59.028, "lon": -136.779, "depth": 12.9, "mag": 5.7, "magType": "mw", "time": "2014-06-04 11:58:58.62", "distance": 95.7, "snr": 77.2}, {"lat": 61.282, "lon": -149.957, "depth": 40.8, "mag": 5.7, "magType": "ml", "time": "2018-11-30 17:35:37.222000", "distance": 86.7, "snr": 43.7}, {"lat": 61.282, "lon": -149.957, "depth": 40.8, "mag": 5.7, "magType": "ml", "time": "2018-11-30 17:35:37.222000", "distance": 102.7, "snr": 46.0}, {"lat": 24.683, "lon": 121.893, "depth": 5.7, "mag": 5.7, "magType": "mw", "time": "2005-03-05 19:07:59.90", "distance": 51.4, "snr": 28.3}, {"lat": 51.539, "lon": -166.955, "depth": 11.8, "mag": 5.7, "magType": "mw", "time": "2013-07-03 03:40:28.03", "distance": 258.5, "snr": 56.9}, {"lat": -38.739, "lon": 176.091, "depth": 119.0, "mag": 5.7, "magType": "mw", "time": "2012-10-16 23:42:56.40", "distance": 103.7, "snr": 73.3}, {"lat": -38.739, "lon": 176.091, "depth": 119.0, "mag": 5.7, "magType": "mw", "time": "2012-10-16 23:42:56.40", "distance": 103.7, "snr": 73.7}, {"lat": 60.319, "lon": -140.423, "depth": 3.2, "mag": 5.66, "magType": "mb", "time": "2014-07-17 11:49:34.23", "distance": 92.3, "snr": 78.7}, {"lat": 60.319, "lon": -140.423, "depth": 3.2, "mag": 5.66, "magType": "mb", "time": "2014-07-17 11:49:34.23", "distance": 42.0, "snr": 96.2}, {"lat": 60.319, "lon": -140.423, "depth": 3.2, "mag": 5.66, "magType": "mb", "time": "2014-07-17 11:49:34.23", "distance": 140.7, "snr": 69.4}, {"lat": 38.173, "lon": -122.298, "depth": 8.3, "mag": 5.65, "magType": "mb", "time": "2014-08-24 10:20:46.33", "distance": 33.1, "snr": 87.3}, {"lat": 38.173, "lon": -122.298, "depth": 8.3, "mag": 5.65, "magType": "mb", "time": "2014-08-24 10:20:46.33", "distance": 330.4, "snr": 46.4}, {"lat": -20.132, "lon": -70.028, "depth": 47.9, "mag": 5.63, "magType": "mb", "time": "2014-08-14 00:02:55.21", "distance": 50.6, "snr": 93.0}, {"lat": 38.376, "lon": -118.899, "depth": 11.3, "mag": 5.6, "magType": "ml", "time": "2016-12-28 08:18:00.613000", "distance": 99.8, "snr": 104.4}, {"lat": 38.39, "lon": -118.897, "depth": 12.2, "mag": 5.6, "magType": "ml", "time": "2016-12-28 08:22:12.208000", "distance": 98.6, "snr": 50.5}, {"lat": 54.422, "lon": -160.767, "depth": 29.6, "mag": 5.6, "magType": "mb", "time": "2018-07-18 19:06:03.730000", "distance": 127.4, "snr": 79.8}, {"lat": 54.422, "lon": -160.767, "depth": 29.6, "mag": 5.6, "magType": "mb", "time": "2018-07-18 19:06:03.730000", "distance": 124.3, "snr": 79.1}, {"lat": 37.254, "lon": 23.774, "depth": 111.0, "mag": 5.6, "magType": "mw", "time": "2014-04-04 20:08:06.61", "distance": 88.4, "snr": 71.5}, {"lat": 45.382, "lon": -112.648, "depth": 13.1, "mag": 5.6, "magType": "mw", "time": "2005-07-26 04:08:35.70", "distance": 266.2, "snr": 70.8}, {"lat": 42.438, "lon": -111.513, "depth": 10.0, "mag": 5.6, "magType": "mb", "time": "2006-07-14 17:06:02.52", "distance": 102.3, "snr": 62.8}, {"lat": 37.313, "lon": -121.864, "depth": 10.0, "mag": 5.6, "magType": "mw", "time": "2007-10-31 03:04:55.13", "distance": 71.3, "snr": 84.4}, {"lat": 37.254, "lon": 23.774, "depth": 111.0, "mag": 5.6, "magType": "mw", "time": "2014-04-04 20:08:06.61", "distance": 198.5, "snr": 72.0}, {"lat": -19.987, "lon": -70.897, "depth": 5.6, "mag": 5.6, "magType": "mww", "time": "2014-05-17 09:11:05.390000", "distance": 98.2, "snr": 84.6}, {"lat": -21.288, "lon": -69.998, "depth": 57.6, "mag": 5.6, "magType": "mw", "time": "2014-05-30 15:32:27.23", "distance": 82.2, "snr": 74.5}, {"lat": -21.288, "lon": -69.998, "depth": 57.6, "mag": 5.6, "magType": "mw", "time": "2014-05-30 15:32:27.23", "distance": 113.5, "snr": 53.6}, {"lat": 41.721, "lon": 46.314, "depth": 24.0, "mag": 5.6, "magType": "mw", "time": "2012-10-14 10:13:40.29", "distance": 131.1, "snr": 66.6}, {"lat": 38.39, "lon": -118.897, "depth": 12.2, "mag": 5.6, "magType": "ml", "time": "2016-12-28 08:22:12.208000", "distance": 150.2, "snr": 53.5}, {"lat": -38.476, "lon": 176.05, "depth": 160.0, "mag": 5.6, "magType": "mw", "time": "2011-01-27 15:02:46.37", "distance": 95.8, "snr": 82.1}, {"lat": -38.476, "lon": 176.05, "depth": 160.0, "mag": 5.6, "magType": "mw", "time": "2011-01-27 15:02:46.37", "distance": 95.8, "snr": 81.7}, {"lat": -31.273, "lon": -68.668, "depth": 86.9, "mag": 5.6, "magType": "mb", "time": "2018-01-28 23:53:14.020000", "distance": 242.3, "snr": 64.6}, {"lat": 37.254, "lon": 23.774, "depth": 111.0, "mag": 5.6, "magType": "mw", "time": "2014-04-04 20:08:06.61", "distance": 208.5, "snr": 62.0}, {"lat": 38.376, "lon": -118.899, "depth": 11.3, "mag": 5.6, "magType": "ml", "time": "2016-12-28 08:18:00.613000", "distance": 121.1, "snr": 101.6}, {"lat": 38.39, "lon": -118.897, "depth": 12.2, "mag": 5.6, "magType": "ml", "time": "2016-12-28 08:22:12.208000", "distance": 119.8, "snr": 59.4}, {"lat": 38.376, "lon": -118.899, "depth": 11.3, "mag": 5.6, "magType": "ml", "time": "2016-12-28 08:18:00.613000", "distance": 73.9, "snr": 91.8}, {"lat": 38.39, "lon": -118.897, "depth": 12.2, "mag": 5.6, "magType": "ml", "time": "2016-12-28 08:22:12.208000", "distance": 72.5, "snr": 64.5}, {"lat": 36.75, "lon": 23.766, "depth": 90.8, "mag": 5.56, "magType": "mb", "time": "2014-08-29 03:45:05.99", "distance": 144.2, "snr": 65.5}, {"lat": 33.381, "lon": -116.505, "depth": 7.0, "mag": 5.5, "magType": "mw", "time": "2010-07-07 23:53:34.28", "distance": 26.0, "snr": 100.9}, {"lat": 33.034, "lon": -115.554, "depth": 2.4, "mag": 5.5, "magType": "mw", "time": "2012-08-26 20:57:57.85", "distance": 105.9, "snr": 69.7}, {"lat": 38.378, "lon": -118.896, "depth": 8.8, "mag": 5.5, "magType": "ml", "time": "2016-12-28 09:13:47.243000", "distance": 99.8, "snr": 72.9}, {"lat": 58.45, "lon": -153.652, "depth": 62.9, "mag": 5.5, "magType": "ml", "time": "2017-08-31 17:46:02.862000", "distance": 175.7, "snr": 64.3}, {"lat": 58.45, "lon": -153.652, "depth": 62.9, "mag": 5.5, "magType": "ml", "time": "2017-08-31 17:46:02.862000", "distance": 131.8, "snr": 81.6}, {"lat": 58.45, "lon": -153.652, "depth": 62.9, "mag": 5.5, "magType": "ml", "time": "2017-08-31 17:46:02.862000", "distance": 81.6, "snr": 88.2}, {"lat": 58.45, "lon": -153.652, "depth": 62.9, "mag": 5.5, "magType": "ml", "time": "2017-08-31 17:46:02.862000", "distance": 74.9, "snr": 93.1}, {"lat": 58.45, "lon": -153.652, "depth": 62.9, "mag": 5.5, "magType": "ml", "time": "2017-08-31 17:46:02.862000", "distance": 108.8, "snr": 88.0}, {"lat": 62.877, "lon": -149.622, "depth": 87.4, "mag": 5.5, "magType": "mw", "time": "2010-09-25 12:05:59.97", "distance": 70.3, "snr": 89.4}, {"lat": 44.872, "lon": 10.957, "depth": 13.0, "mag": 5.5, "magType": "mw", "time": "2012-05-29 10:55:57.93", "distance": 288.4, "snr": 70.5}, {"lat": 44.872, "lon": 10.957, "depth": 13.0, "mag": 5.5, "magType": "mw", "time": "2012-05-29 10:55:57.93", "distance": 329.9, "snr": 69.4}, {"lat": 13.52, "lon": -90.937, "depth": 44.8, "mag": 5.5, "magType": "mw", "time": "2015-03-01 08:30:06.11", "distance": 185.5, "snr": 49.5}, {"lat": -41.788, "lon": 174.306, "depth": 10.0, "mag": 5.5, "magType": "mww", "time": "2016-11-15 01:34:44.050000", "distance": 62.6, "snr": 59.0}, {"lat": 33.381, "lon": -116.505, "depth": 7.0, "mag": 5.5, "magType": "mw", "time": "2010-07-07 23:53:34.28", "distance": 97.4, "snr": 71.5}, {"lat": -19.944, "lon": -70.829, "depth": 10.8, "mag": 5.5, "magType": "mw", "time": "2014-05-17 09:11:06.12", "distance": 96.6, "snr": 84.9}, {"lat": -21.582, "lon": -68.547, "depth": 106.1, "mag": 5.5, "magType": "mw", "time": "2014-11-10 11:38:59.18", "distance": 219.6, "snr": 36.5}, {"lat": 24.029, "lon": 122.312, "depth": 45.8, "mag": 5.5, "magType": "mw", "time": "2002-09-01 05:56:25.00", "distance": 133.3, "snr": 57.9}, {"lat": 25.169, "lon": 122.381, "depth": 176.9, "mag": 5.5, "magType": "mw", "time": "2002-09-16 00:03:29.22", "distance": 91.8, "snr": 66.3}, {"lat": 23.485, "lon": 121.723, "depth": 28.3, "mag": 5.5, "magType": "mw", "time": "2003-06-16 18:33:36.98", "distance": 166.5, "snr": 56.7}, {"lat": 23.074, "lon": 121.965, "depth": 19.0, "mag": 5.5, "magType": "mw", "time": "2004-05-16 06:04:08.79", "distance": 215.6, "snr": 57.7}, {"lat": 62.877, "lon": -149.622, "depth": 87.4, "mag": 5.5, "magType": "mw", "time": "2010-09-25 12:05:59.97", "distance": 72.2, "snr": 82.6}, {"lat": 38.378, "lon": -118.896, "depth": 8.8, "mag": 5.5, "magType": "ml", "time": "2016-12-28 09:13:47.243000", "distance": 121.0, "snr": 75.2}, {"lat": 38.378, "lon": -118.896, "depth": 8.8, "mag": 5.5, "magType": "ml", "time": "2016-12-28 09:13:47.243000", "distance": 73.8, "snr": 73.5}, {"lat": -20.205, "lon": -68.611, "depth": 118.8, "mag": 5.48, "magType": "mb", "time": "2014-07-23 21:39:08.18", "distance": 159.0, "snr": 49.0}, {"lat": -20.122, "lon": -68.935, "depth": 100.9, "mag": 5.43, "magType": "mb", "time": "2014-08-23 04:45:32.94", "distance": 126.1, "snr": 58.0}, {"lat": 33.417, "lon": -116.475, "depth": 12.3, "mag": 5.42, "magType": "mw", "time": "2010-07-07 23:53:33.480000", "distance": 225.1, "snr": 43.6}, {"lat": 33.417, "lon": -116.475, "depth": 12.3, "mag": 5.42, "magType": "mw", "time": "2010-07-07 23:53:33.480000", "distance": 132.8, "snr": 75.4}, {"lat": 33.417, "lon": -116.475, "depth": 12.3, "mag": 5.42, "magType": "mw", "time": "2010-07-07 23:53:33.480000", "distance": 83.6, "snr": 61.4}, {"lat": 33.417, "lon": -116.475, "depth": 12.3, "mag": 5.42, "magType": "mw", "time": "2010-07-07 23:53:33.480000", "distance": 144.1, "snr": 85.3}, {"lat": 33.417, "lon": -116.475, "depth": 12.3, "mag": 5.42, "magType": "mw", "time": "2010-07-07 23:53:33.480000", "distance": 208.5, "snr": 55.8}, {"lat": 33.417, "lon": -116.475, "depth": 12.3, "mag": 5.42, "magType": "mw", "time": "2010-07-07 23:53:33.480000", "distance": 100.0, "snr": 63.7}, {"lat": 33.417, "lon": -116.475, "depth": 12.3, "mag": 5.42, "magType": "mw", "time": "2010-07-07 23:53:33.480000", "distance": 164.3, "snr": 56.8}, {"lat": 33.417, "lon": -116.475, "depth": 12.3, "mag": 5.42, "magType": "mw", "time": "2010-07-07 23:53:33.480000", "distance": 105.0, "snr": 76.7}, {"lat": 33.417, "lon": -116.475, "depth": 12.3, "mag": 5.42, "magType": "mw", "time": "2010-07-07 23:53:33.480000", "distance": 114.3, "snr": 76.2}, {"lat": 52.869, "lon": -162.92, "depth": 12.2, "mag": 5.42, "magType": "mb", "time": "2015-03-12 19:47:14.73", "distance": 319.0, "snr": 41.8}, {"lat": 52.869, "lon": -162.92, "depth": 12.2, "mag": 5.42, "magType": "mb", "time": "2015-03-12 19:47:14.73", "distance": 319.0, "snr": 37.5}, {"lat": 33.417, "lon": -116.475, "depth": 12.3, "mag": 5.42, "magType": "mw", "time": "2010-07-07 23:53:33.480000", "distance": 194.9, "snr": 51.2}, {"lat": 33.417, "lon": -116.475, "depth": 12.3, "mag": 5.42, "magType": "mw", "time": "2010-07-07 23:53:33.480000", "distance": 130.0, "snr": 70.4}, {"lat": 33.417, "lon": -116.475, "depth": 12.3, "mag": 5.42, "magType": "mw", "time": "2010-07-07 23:53:33.480000", "distance": 192.1, "snr": 71.0}, {"lat": 33.417, "lon": -116.475, "depth": 12.3, "mag": 5.42, "magType": "mw", "time": "2010-07-07 23:53:33.480000", "distance": 149.2, "snr": 68.5}, {"lat": 52.869, "lon": -162.92, "depth": 12.2, "mag": 5.42, "magType": "mb", "time": "2015-03-12 19:47:14.73", "distance": 216.4, "snr": 46.1}, {"lat": 33.417, "lon": -116.475, "depth": 12.3, "mag": 5.42, "magType": "mw", "time": "2010-07-07 23:53:33.480000", "distance": 151.5, "snr": 59.3}, {"lat": 38.698, "lon": 22.68, "depth": 15.6, "mag": 5.4, "magType": "mw", "time": "2013-08-07 09:06:53.08", "distance": 162.1, "snr": 46.0}, {"lat": 19.302, "lon": -155.177, "depth": 9.8, "mag": 5.4, "magType": "mw", "time": "2007-08-14 05:38:07.09", "distance": 62.7, "snr": 64.7}, {"lat": 43.413, "lon": 78.772, "depth": 17.1, "mag": 5.4, "magType": "mw", "time": "2012-05-30 21:20:56.15", "distance": 105.9, "snr": 76.4}, {"lat": 43.413, "lon": 78.772, "depth": 17.1, "mag": 5.4, "magType": "mw", "time": "2012-05-30 21:20:56.15", "distance": 105.9, "snr": 74.1}, {"lat": 42.111, "lon": 77.191, "depth": 12.7, "mag": 5.4, "magType": "mw", "time": "2014-11-14 01:24:16.03", "distance": 108.6, "snr": 63.2}], "magDist": [{"bin": "2.5-3.0", "count": 19684}, {"bin": "3.0-3.5", "count": 13131}, {"bin": "3.5-4.0", "count": 11826}, {"bin": "4.0-4.5", "count": 5305}, {"bin": "4.5-5.0", "count": 1726}, {"bin": "5.0-5.5", "count": 504}, {"bin": "5.5-6.0", "count": 92}, {"bin": "6.0-6.5", "count": 34}], "depthDist": [{"bin": "0-5", "count": 7127}, {"bin": "5-10", "count": 10644}, {"bin": "10-15", "count": 10825}, {"bin": "15-20", "count": 3905}, {"bin": "20-30", "count": 1949}, {"bin": "30-50", "count": 4967}, {"bin": "50-100", "count": 12862}], "stationActivity": [{"id": "AK.RC01", "events": 1109, "avgMag": 3.51}, {"id": "AT.PMR", "events": 859, "avgMag": 3.49}, {"id": "OK.U32A", "events": 853, "avgMag": 3.31}, {"id": "AV.TAFP", "events": 782, "avgMag": 3.38}, {"id": "AK.TRF", "events": 709, "avgMag": 3.55}, {"id": "TA.TUL1", "events": 696, "avgMag": 3.44}, {"id": "AK.SLK", "events": 667, "avgMag": 3.01}, {"id": "AK.SKN", "events": 649, "avgMag": 2.92}, {"id": "HL.VLMS", "events": 647, "avgMag": 3.29}, {"id": "AK.PWL", "events": 644, "avgMag": 3.3}, {"id": "AK.SAW", "events": 639, "avgMag": 3.06}, {"id": "OK.QUOK", "events": 606, "avgMag": 3.21}, {"id": "AV.SPCG", "events": 585, "avgMag": 3.17}, {"id": "IU.SNZO", "events": 578, "avgMag": 3.94}, {"id": "AK.RND", "events": 573, "avgMag": 3.46}], "summary": {"totalEvents": 52302, "totalStations": 812, "networks": 92, "magMin": 2.5, "magMax": 6.4, "avgMag": 3.28, "avgDepth": 34.4, "avgDist": 117.0}, "model": {"name": "earthQ Predictor", "type": "LightGBM (Gradient Boosting)", "version": "1.0.0-alpha", "dataset": "STEAD \u2014 Stanford EArthquake Dataset", "chunksUsed": "chunk2 + chunk3", "features": 69, "trainingSamples": 18254, "lastUpdated": "2026-04-22", "metrics": {"train": {"MAE": 0.1334, "RMSE": 0.1784, "R2": 0.9777, "MAPE": 3.26}, "val": {"MAE": 0.3756, "RMSE": 0.5129, "R2": 0.8108, "MAPE": 9.27}, "test": {"MAE": 0.3414, "RMSE": 0.4374, "R2": 0.8755, "MAPE": 8.86}}, "models": [{"name": "LightGBM", "MAE": 0.3277, "RMSE": 0.4351, "R2": 0.8768, "best": true}, {"name": "CatBoost", "MAE": 0.338, "RMSE": 0.428, "R2": 0.8808, "best": false}, {"name": "XGBoost", "MAE": 0.3414, "RMSE": 0.4374, "R2": 0.8755, "best": false}], "featuresImp": [{"name": "snr_db", "imp": 226}, {"name": "dominant_freq_Z", "imp": 123}, {"name": "source_distance_km", "imp": 121}, {"name": "p50_Z", "imp": 118}, {"name": "ps_time_diff_s", "imp": 114}, {"name": "freq_centroid_Z", "imp": 113}, {"name": "spectral_flatness_E", "imp": 84}, {"name": "log_amp_dist_interaction", "imp": 75}, {"name": "spectral_entropy_N", "imp": 65}, {"name": "dominant_freq_N", "imp": 60}]}, "predictions": [{"actual": 2.6, "predicted": 2.848, "abs_error": 0.248, "residual": 0.248}, {"actual": 5.7, "predicted": 5.386, "abs_error": 0.314, "residual": -0.314}, {"actual": 5.7, "predicted": 5.706, "abs_error": 0.006, "residual": 0.006}, {"actual": 4.2, "predicted": 3.802, "abs_error": 0.398, "residual": -0.398}, {"actual": 4.0, "predicted": 4.248, "abs_error": 0.248, "residual": 0.248}, {"actual": 5.6, "predicted": 5.82, "abs_error": 0.22, "residual": 0.22}, {"actual": 4.32, "predicted": 3.598, "abs_error": 0.722, "residual": -0.722}, {"actual": 4.3, "predicted": 3.678, "abs_error": 0.622, "residual": -0.622}, {"actual": 5.7, "predicted": 5.692, "abs_error": 0.008, "residual": -0.008}, {"actual": 2.6, "predicted": 3.181, "abs_error": 0.581, "residual": 0.581}, {"actual": 6.3, "predicted": 6.068, "abs_error": 0.232, "residual": -0.232}, {"actual": 3.6, "predicted": 4.419, "abs_error": 0.819, "residual": 0.819}, {"actual": 2.9, "predicted": 3.138, "abs_error": 0.238, "residual": 0.238}, {"actual": 6.01, "predicted": 5.949, "abs_error": 0.061, "residual": -0.061}, {"actual": 3.4, "predicted": 3.056, "abs_error": 0.344, "residual": -0.344}, {"actual": 5.0, "predicted": 4.702, "abs_error": 0.298, "residual": -0.298}, {"actual": 2.5, "predicted": 3.652, "abs_error": 1.152, "residual": 1.152}, {"actual": 4.33, "predicted": 3.708, "abs_error": 0.622, "residual": -0.622}, {"actual": 4.6, "predicted": 4.276, "abs_error": 0.324, "residual": -0.324}, {"actual": 4.6, "predicted": 4.605, "abs_error": 0.005, "residual": 0.005}, {"actual": 5.6, "predicted": 5.578, "abs_error": 0.022, "residual": -0.022}, {"actual": 4.3, "predicted": 3.742, "abs_error": 0.558, "residual": -0.558}, {"actual": 2.9, "predicted": 2.698, "abs_error": 0.202, "residual": -0.202}, {"actual": 4.22, "predicted": 4.522, "abs_error": 0.302, "residual": 0.302}, {"actual": 4.1, "predicted": 3.825, "abs_error": 0.275, "residual": -0.275}, {"actual": 5.8, "predicted": 5.968, "abs_error": 0.168, "residual": 0.168}, {"actual": 4.7, "predicted": 4.212, "abs_error": 0.488, "residual": -0.488}, {"actual": 6.2, "predicted": 5.95, "abs_error": 0.25, "residual": -0.25}, {"actual": 2.5, "predicted": 2.852, "abs_error": 0.352, "residual": 0.352}, {"actual": 4.7, "predicted": 5.018, "abs_error": 0.318, "residual": 0.318}, {"actual": 3.3, "predicted": 3.741, "abs_error": 0.441, "residual": 0.441}, {"actual": 5.6, "predicted": 6.077, "abs_error": 0.477, "residual": 0.477}, {"actual": 3.8, "predicted": 3.957, "abs_error": 0.157, "residual": 0.157}, {"actual": 4.2, "predicted": 3.904, "abs_error": 0.296, "residual": -0.296}, {"actual": 3.1, "predicted": 3.046, "abs_error": 0.054, "residual": -0.054}, {"actual": 4.3, "predicted": 4.01, "abs_error": 0.29, "residual": -0.29}, {"actual": 2.6, "predicted": 2.784, "abs_error": 0.184, "residual": 0.184}, {"actual": 2.5, "predicted": 2.903, "abs_error": 0.403, "residual": 0.403}, {"actual": 4.2, "predicted": 4.022, "abs_error": 0.178, "residual": -0.178}, {"actual": 6.3, "predicted": 6.115, "abs_error": 0.185, "residual": -0.185}]}</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* =========================================================================
+   earthQ Dashboard — V2 (realistic Earth + Discovery Mode)
+   ========================================================================= */
+
+const DATA = JSON.parse(document.getElementById('app-data').textContent);
+window.DATA = DATA;
+
+// Hoisted state
+let filteredStations = DATA.stations.slice();
+let filteredEvents = DATA.events.slice();
+let globe = null;
+let MODE = 'prediction';        // 'prediction' | 'discovery'
+let discoveryOpen = false;
+let currentCard = 'station';
+let currentStation = null;
+
+const app = document.querySelector('.app');
+
+/* ---------- Clock ------------------------------------------------------ */
+function tickClock() {
+  const d = new Date();
+  const z = n => String(n).padStart(2, '0');
+  document.getElementById('clock').textContent =
+    `${z(d.getUTCHours())}:${z(d.getUTCMinutes())}:${z(d.getUTCSeconds())} UTC`;
+}
+setInterval(tickClock, 1000); tickClock();
+
+/* ---------- Model panel -------------------------------------------- */
+(function initModelPanel() {
+  const m = DATA.model;
+  document.getElementById('mModel').textContent = m.type.split(' ')[0];
+  document.getElementById('mFeatures').textContent = m.features;
+  document.getElementById('mSamples').textContent = m.trainingSamples.toLocaleString();
+  document.getElementById('mDate').textContent = m.lastUpdated;
+  document.getElementById('mR2').textContent = m.metrics.test.R2.toFixed(2);
+  document.getElementById('mMAE').textContent = m.metrics.test.MAE.toFixed(2);
+  document.getElementById('mRMSE').textContent = m.metrics.test.RMSE.toFixed(2);
+  const ss = document.getElementById('statStationCount');
+  if (ss) ss.textContent = DATA.summary.totalStations.toLocaleString();
+})();
+
+/* ---------- Selects ---------------------------------------------------- */
+(function initSelects() {
+  const regions = [...new Set(DATA.stations.map(s => s.region))].sort();
+  const rSel = document.getElementById('selRegion');
+  regions.forEach(r => {
+    const o = document.createElement('option'); o.value = r; o.textContent = r;
+    rSel.appendChild(o);
+  });
+  const sSel = document.getElementById('selStation');
+  function populateStations(region) {
+    const prev = sSel.value;
+    while (sSel.options.length > 1) sSel.remove(1);
+    const list = region === 'all'
+      ? DATA.stations.slice().sort((a,b) => b.events - a.events).slice(0, 60)
+      : DATA.stations.filter(s => s.region === region).sort((a,b) => b.events - a.events);
+    list.forEach(s => {
+      const o = document.createElement('option');
+      o.value = s.id; o.textContent = `${s.id} · ${s.events} ev`;
+      sSel.appendChild(o);
+    });
+    if ([...sSel.options].some(o => o.value === prev)) sSel.value = prev;
+  }
+  populateStations('all');
+  rSel.addEventListener('change', () => { populateStations(rSel.value); applyFilters(); });
+  sSel.addEventListener('change', applyFilters);
+})();
+
+/* ---------- Sliders ---------------------------------------------------- */
+(function initSliders() {
+  const minS = document.getElementById('slMagMin');
+  const maxS = document.getElementById('slMagMax');
+  const label = document.getElementById('magRangeVal');
+  const update = () => {
+    let a = parseFloat(minS.value), b = parseFloat(maxS.value);
+    if (a > b - 0.2) { a = b - 0.2; minS.value = a; }
+    label.textContent = `${a.toFixed(1)} – ${b.toFixed(1)}`;
+    minS.style.setProperty('--fill', ((a - 2.5)/(6.5-2.5))*100 + '%');
+    maxS.style.setProperty('--fill', ((b - 2.5)/(6.5-2.5))*100 + '%');
+    applyFilters();
+  };
+  minS.addEventListener('input', update);
+  maxS.addEventListener('input', update);
+  update();
+
+  const timeS = document.getElementById('slTime');
+  const timeVal = document.getElementById('timeVal');
+  const fmtTime = d => d < 31 ? `Last ${d} days` : d < 365 ? `Last ${Math.round(d/30)} months` : `Last ${(d/365).toFixed(1)} years`;
+  const updateTime = () => {
+    timeVal.textContent = fmtTime(parseInt(timeS.value));
+    timeS.style.setProperty('--fill', ((timeS.value - 7)/(1825-7))*100 + '%');
+  };
+  timeS.addEventListener('input', updateTime);
+  updateTime();
+})();
+
+/* ---------- Filter application ---------------------------------------- */
+function applyFilters() {
+  const region = document.getElementById('selRegion').value;
+  const stationId = document.getElementById('selStation').value;
+  const magMin = parseFloat(document.getElementById('slMagMin').value);
+  const magMax = parseFloat(document.getElementById('slMagMax').value);
+
+  filteredStations = DATA.stations.filter(s => {
+    if (region !== 'all' && s.region !== region) return false;
+    if (stationId !== 'all' && s.id !== stationId) return false;
+    return true;
+  });
+  filteredEvents = DATA.events.filter(e => e.mag >= magMin && e.mag <= magMax);
+
+  document.getElementById('overlayStations').textContent = `${filteredStations.length} / ${DATA.stations.length}`;
+  document.getElementById('overlayEvents').textContent = filteredEvents.length;
+  document.getElementById('overlayView').textContent = region === 'all' ? 'Global' : region;
+
+  if (globe && globe.updateMarkers) globe.updateMarkers(filteredStations, filteredEvents);
+  renderCharts();
+}
+
+/* ---------- API config & status --------------------------------------- */
+const API_BASE = 'http://localhost:5001';
+
+async function checkApiStatus() {
+  const statusEl = document.getElementById('statusText');
+  const dot = document.querySelector('header .status .pill:first-child .dot');
+  try {
+    const r = await fetch(API_BASE + '/api/health', { signal: AbortSignal.timeout(2000) });
+    if (r.ok) {
+      const j = await r.json();
+      if (statusEl) statusEl.textContent = `Model: Live · ${j.stations} stations`;
+      if (dot) dot.style.cssText = 'background:#22d3ee;box-shadow:0 0 8px #22d3ee;animation:blink 1.8s ease-in-out infinite';
+      return true;
+    }
+  } catch(e) {}
+  if (statusEl) statusEl.textContent = 'Model: Offline';
+  return false;
+}
+
+/* ---------- Run Prediction -------------------------------------------- */
+document.getElementById('btnRun').addEventListener('click', async () => {
+  const btn = document.getElementById('btnRun');
+  btn.disabled = true; btn.textContent = 'Running…';
+
+  const sid = document.getElementById('selStation').value;
+  const station = sid !== 'all'
+    ? DATA.stations.find(s => s.id === sid)
+    : filteredStations[Math.floor(Math.random()*filteredStations.length)] || DATA.stations[0];
+  if (globe && globe.pulseStation) globe.pulseStation(station.id);
+
+  const predEl   = document.getElementById('predMag');
+  const confFill = document.getElementById('confFill');
+  const confVal  = document.getElementById('confVal');
+  document.getElementById('predStation').textContent = station.id;
+
+  // Scramble animation while the API call is in-flight
+  let scrambling = true;
+  const scrambleTick = setInterval(() => {
+    if (scrambling) predEl.textContent = (Math.random() * 6 + 1).toFixed(1);
+  }, 50);
+
+  let predicted, conf;
+  try {
+    const magMin = parseFloat(document.getElementById('slMagMin').value) || 2.5;
+    const magMax = parseFloat(document.getElementById('slMagMax').value) || 6.5;
+    const resp = await fetch(API_BASE + '/api/predict', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ station_id: station.id, mag_min: magMin, mag_max: magMax }),
+      signal:  AbortSignal.timeout(6000),
+    });
+    if (!resp.ok) throw new Error('API ' + resp.status);
+    const data = await resp.json();
+    predicted = data.predicted_magnitude;
+    conf      = data.confidence_pct !== undefined ? data.confidence_pct / 100 : (data.confidence || 0.85);
+    const badge = document.querySelector('.panel h3 .badge');
+    if (badge) { badge.textContent = 'live'; badge.classList.remove('warn'); }
+  } catch(e) {
+    scrambling = false;
+    clearInterval(scrambleTick);
+    predEl.textContent = '—';
+    btn.disabled = false; btn.textContent = 'Run Prediction';
+    const badge = document.querySelector('.panel h3 .badge');
+    if (badge) { badge.textContent = 'offline'; badge.classList.add('warn'); }
+    alert('Could not reach the prediction API. Please make sure the backend server is running.');
+    return;
+  }
+
+  scrambling = false;
+  clearInterval(scrambleTick);
+
+  predEl.textContent   = predicted.toFixed(2);
+  confFill.style.width = (conf * 100).toFixed(1) + '%';
+  confVal.textContent  = (conf * 100).toFixed(1) + '%';
+  btn.disabled = false; btn.textContent = 'Run Prediction';
+  drawWaveform(predicted);
+
+  // Energy Equivalency Card
+  const joules = Math.pow(10, 4.8 + 1.5 * predicted);
+  const tntTons = joules / 4.184e9;
+  let yieldText, equivText;
+  if (tntTons < 1)           yieldText = `${(tntTons*1000).toFixed(0)} kg of TNT equivalent`;
+  else if (tntTons < 1000)  yieldText = `${tntTons.toFixed(1)} tons of TNT`;
+  else if (tntTons < 1e6)   yieldText = `${(tntTons/1000).toFixed(1)} kilotons of TNT`;
+  else                       yieldText = `${(tntTons/1e6).toFixed(2)} megatons of TNT`;
+  if (predicted < 3.5)      equivText = 'Similar to a large construction blast.';
+  else if (predicted < 4.5) equivText = `Powers ~${Math.round(joules / 3.6e9)} homes for a day.`;
+  else if (predicted < 5.5) equivText = `~${Math.round(tntTons/15)}× the Hiroshima bomb (15 kt).`;
+  else if (predicted < 6.5) equivText = `Could power a city of 1M for ~${Math.round(joules/(3.6e12*365))} days.`;
+  else                       equivText = 'One of the most powerful events at this magnitude class.';
+  document.getElementById('energyYield').textContent = yieldText;
+  document.getElementById('energyEquiv').textContent = equivText;
+  document.getElementById('energyCard').style.display = 'block';
+
+  // Store epicenter for double-click warning time calculator
+  window.activePrediction = { lat: station.lat, lon: station.lon, mag: predicted };
+});
+
+/* ---------- Waveform -------------------------------------------------- */
+function drawWaveform(targetMag=4.0) {
+  const c = document.getElementById('waveCanvas');
+  const dpr = window.devicePixelRatio || 1;
+  const w = c.clientWidth, h = c.clientHeight;
+  c.width = w*dpr; c.height = h*dpr;
+  const ctx = c.getContext('2d');
+  ctx.scale(dpr, dpr); ctx.clearRect(0,0,w,h);
+
+  ctx.strokeStyle = 'rgba(120,200,255,0.06)'; ctx.lineWidth = 1;
+  for (let x = 0; x < w; x += w/10) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+  ctx.strokeStyle = 'rgba(120,200,255,0.05)';
+  for (let y = h*0.5; y < h; y += h*0.25) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+  ctx.strokeStyle = 'rgba(120,200,255,0.15)';
+  ctx.beginPath(); ctx.moveTo(0, h/2); ctx.lineTo(w, h/2); ctx.stroke();
+
+  const pArrival = w * 0.22;
+  ctx.strokeStyle = 'rgba(34,211,238,0.35)';
+  ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(pArrival, 2); ctx.lineTo(pArrival, h-2); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(34,211,238,0.7)';
+  ctx.font = '9px JetBrains Mono, monospace';
+  ctx.fillText('P', pArrival+2, 10);
+
+  const sArrival = w * 0.38;
+  ctx.strokeStyle = 'rgba(255,140,66,0.4)';
+  ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(sArrival, 2); ctx.lineTo(sArrival, h-2); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(255,140,66,0.8)'; ctx.fillText('S', sArrival+2, 10);
+
+  const amp = Math.min(h * 0.48, Math.max(4, (targetMag - 2)*5.5));
+  ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 1.2; ctx.beginPath();
+  const n = w;
+  for (let x = 0; x < n; x++) {
+    let t = x / n;
+    let noise = (Math.random() - 0.5) * 0.3;
+    let env = 0;
+    if (t > 0.22) {
+      const tt = (t - 0.22) * 14;
+      env = Math.exp(-tt*0.7) * (Math.sin(tt*6) + 0.4*Math.sin(tt*11));
+    }
+    if (t > 0.38) {
+      const tt = (t - 0.38) * 10;
+      env += Math.exp(-tt*0.4) * (Math.sin(tt*4.2) + 0.5*Math.sin(tt*8.1)) * 1.3;
+    }
+    const y = h/2 - (env * amp + noise * (amp * 0.2));
+    if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+}
+
+/* ---------- Charts ---------------------------------------------------- */
+function sizeCanvas(c) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = c.clientWidth, h = c.clientHeight;
+  c.width = Math.max(1, w*dpr); c.height = Math.max(1, h*dpr);
+  const ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
+  return { ctx, w, h };
+}
+function roundRect(ctx, x, y, w, h, r) {
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.arcTo(x+w, y, x+w, y+h, r);
+  ctx.arcTo(x+w, y+h, x, y+h, r);
+  ctx.arcTo(x, y+h, x, y, r);
+  ctx.arcTo(x, y, x+w, y, r);
+  ctx.closePath();
+}
+function chartColor() {
+  return MODE === 'discovery' ? '#fbbf24' : '#22d3ee';
+}
+function drawBarChart(canvas, data, opts={}) {
+  const { ctx, w, h } = sizeCanvas(canvas);
+  ctx.clearRect(0,0,w,h);
+  if (!data.length) return;
+  const padL = 4, padR = 6, padT = 6, padB = 22;
+  const maxV = Math.max(...data.map(d => d.v));
+  const barW = (w - padL - padR) / data.length;
+  const chartH = h - padT - padB;
+  ctx.strokeStyle = 'rgba(120,200,255,0.06)'; ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) { const y = padT + (chartH / 4) * i; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke(); }
+  data.forEach((d, i) => {
+    const x = padL + barW * i + barW*0.12;
+    const bw = barW * 0.76;
+    const bh = (d.v / maxV) * chartH;
+    const y = h - padB - bh;
+    const g = ctx.createLinearGradient(0, y, 0, y + bh);
+    const color = opts.color || chartColor();
+    g.addColorStop(0, color); g.addColorStop(1, color + '33');
+    ctx.fillStyle = g; roundRect(ctx, x, y, bw, bh, 2); ctx.fill();
+    ctx.fillStyle = color; ctx.fillRect(x, y, bw, 1.5);
+    ctx.fillStyle = 'rgba(165,179,204,0.7)'; ctx.font = '9px JetBrains Mono, monospace';
+    ctx.textAlign = 'center'; ctx.fillText(d.l, x + bw/2, h - 8);
+    if (opts.showValues !== false) {
+      ctx.fillStyle = 'rgba(232,241,255,0.75)'; ctx.font = '9px JetBrains Mono, monospace';
+      ctx.fillText(d.v.toLocaleString(), x + bw/2, y - 3);
+    }
+  });
+}
+function drawHorizBarChart(canvas, data, opts={}) {
+  const { ctx, w, h } = sizeCanvas(canvas);
+  ctx.clearRect(0,0,w,h);
+  if (!data.length) return;
+  const padL = 80, padR = 8, padT = 4, padB = 6;
+  const maxV = Math.max(...data.map(d => d.v));
+  const rowH = (h - padT - padB) / data.length;
+  const chartW = w - padL - padR;
+  data.forEach((d, i) => {
+    const y = padT + rowH * i + rowH*0.15;
+    const bh = rowH * 0.7;
+    const bw = (d.v / maxV) * chartW;
+    ctx.fillStyle = 'rgba(165,179,204,0.9)';
+    ctx.font = '10px JetBrains Mono, monospace'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ctx.fillText(d.l, padL - 6, y + bh/2);
+    const g = ctx.createLinearGradient(padL, 0, padL + bw, 0);
+    const color = opts.color || '#ff8c42';
+    g.addColorStop(0, color + '33'); g.addColorStop(1, color);
+    ctx.fillStyle = g; roundRect(ctx, padL, y, Math.max(1,bw), bh, 2); ctx.fill();
+    ctx.fillStyle = 'rgba(232,241,255,0.85)'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(d.v.toLocaleString(), padL + bw + 4, y + bh/2);
+  });
+}
+function drawModelComparison(canvas, models) {
+  const { ctx, w, h } = sizeCanvas(canvas);
+  ctx.clearRect(0,0,w,h);
+  const padL = 8, padR = 8, padT = 8, padB = 28;
+  const barW = (w - padL - padR) / models.length;
+  const chartH = h - padT - padB;
+  const maxV = Math.max(...models.map(m => m.MAE)) * 1.12;
+  const minV = Math.min(...models.map(m => m.MAE)) * 0.88;
+  ctx.strokeStyle = 'rgba(120,200,255,0.05)';
+  for (let i = 0; i <= 3; i++) { const y = padT + (chartH / 3) * i; ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke(); }
+  const bestColor = chartColor();
+  models.forEach((m, i) => {
+    const x = padL + barW * i + barW*0.18;
+    const bw = barW * 0.64;
+    const norm = (m.MAE - minV) / (maxV - minV);
+    const bh = norm * chartH;
+    const y = h - padB - bh;
+    const color = m.best ? bestColor : 'rgba(120,200,255,0.4)';
+    const g = ctx.createLinearGradient(0, y, 0, y+bh);
+    g.addColorStop(0, color);
+    g.addColorStop(1, (m.best ? bestColor + '26' : 'rgba(120,200,255,0.08)'));
+    ctx.fillStyle = g; roundRect(ctx, x, y, bw, bh, 3); ctx.fill();
+    ctx.fillStyle = m.best ? bestColor : 'rgba(232,241,255,0.9)';
+    ctx.font = m.best ? '600 10px JetBrains Mono, monospace' : '10px JetBrains Mono, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(m.MAE.toFixed(3), x + bw/2, y - 4);
+    ctx.fillStyle = m.best ? bestColor : 'rgba(165,179,204,0.75)';
+    ctx.font = '9.5px Inter, sans-serif';
+    ctx.fillText(m.name + (m.best ? ' ★' : ''), x + bw/2, h - 14);
+    ctx.fillStyle = 'rgba(107,122,150,0.7)';
+    ctx.font = '9px JetBrains Mono, monospace';
+    ctx.fillText('R² ' + m.R2.toFixed(3), x + bw/2, h - 2);
+  });
+}
+function renderCharts() {
+  drawBarChart(document.getElementById('chartMagDist'), DATA.magDist.map(d => ({ l: d.bin, v: d.count })));
+  drawHorizBarChart(document.getElementById('chartStationAct'), DATA.stationActivity.slice(0, 10).map(s => ({ l: s.id, v: s.events })), { color: '#ff8c42' });
+  drawBarChart(document.getElementById('chartDepth'), DATA.depthDist.map(d => ({ l: d.bin, v: d.count })), { color: '#5eead4' });
+  drawModelComparison(document.getElementById('chartModelComp'), DATA.model.models);
+}
+
+/* ======================================================================
+   DISCOVERY PANEL
+   ====================================================================== */
+
+function openDiscovery(cardId='station') {
+  discoveryOpen = true;
+  app.dataset.discOpen = 'true';
+  document.getElementById('discovery').classList.add('open');
+  if (cardId) switchCard(cardId);
+}
+function closeDiscovery() {
+  discoveryOpen = false;
+  app.dataset.discOpen = 'false';
+  document.getElementById('discovery').classList.remove('open');
+}
+function switchCard(cardId) {
+  currentCard = cardId;
+  document.querySelectorAll('.disc-tabs button').forEach(b => {
+    b.classList.toggle('active', b.dataset.card === cardId);
+  });
+  document.querySelectorAll('.disc-card').forEach(c => {
+    c.classList.toggle('active', c.dataset.card === cardId);
+  });
+  // Kick animations for specific cards
+  if (cardId === 'waves') startPSAnimation();
+  if (cardId === 'magnitude') ensureMagTicks();
+  // Update title/sub
+  const title = document.getElementById('discTitle');
+  const sub = document.getElementById('discSub');
+  switch(cardId) {
+    case 'station':    title.textContent = 'Seismic station'; sub.textContent = currentStation ? currentStation.id : 'Hover a station on the globe'; break;
+    case 'magnitude':  title.textContent = 'Magnitude scale';  sub.textContent = 'Richter / Moment magnitude'; break;
+    case 'waves':      title.textContent = 'P & S waves';       sub.textContent = 'How energy propagates'; break;
+    case 'detection':  title.textContent = 'Event detection';   sub.textContent = 'Triangulation & features'; break;
+    case 'tectonics':  title.textContent = 'Tectonic plates';   sub.textContent = 'Where earthquakes live'; break;
+    case 'history':    title.textContent = 'Historical quakes'; sub.textContent = 'Click to fly to location'; break;
+  }
+}
+
+document.getElementById('discClose').addEventListener('click', closeDiscovery);
+document.querySelectorAll('.disc-tabs button').forEach(b => {
+  b.addEventListener('click', () => switchCard(b.dataset.card));
+});
+
+function renderStationCard(s) {
+  const box = document.getElementById('stationInfo');
+  if (!s) {
+    box.innerHTML = `
+      <div class="station-info" style="border-color: var(--panel-border); background: rgba(255,255,255,0.02);">
+        <div class="label" style="color: var(--text-2);">Station</div>
+        <div class="id" style="color: var(--text-2); font-size: 13px;">— no station selected —</div>
+        <div style="font-size: 11px; color: var(--text-2);">Hover a cyan marker on the globe.</div>
+      </div>`;
+    return;
+  }
+  box.innerHTML = `
+    <div class="station-info">
+      <div class="label">Station</div>
+      <div class="id">${s.id}</div>
+      <div class="grid">
+        <span class="k">Region</span><span class="v">${s.region}</span>
+        <span class="k">Network</span><span class="v">${s.network}</span>
+        <span class="k">Lat / Lon</span><span class="v">${s.lat.toFixed(2)}, ${s.lon.toFixed(2)}</span>
+        <span class="k">Elevation</span><span class="v">${s.elev.toLocaleString()} m</span>
+        <span class="k">Events</span><span class="v" style="color: var(--accent-cyan);">${s.events.toLocaleString()}</span>
+        <span class="k">Avg magnitude</span><span class="v">${s.avgMag}</span>
+        <span class="k">Max magnitude</span><span class="v" style="color: var(--accent-orange);">${s.maxMag}</span>
+        <span class="k">Avg SNR</span><span class="v">${s.avgSnr} dB</span>
+      </div>
+    </div>`;
+}
+renderStationCard(null);
+
+/* ---- Magnitude scale ticks ------------------------------------------- */
+const MAG_EXAMPLES = {
+  2: { t: 'Micro',       d: 'Generally not felt but recorded. About 1.3 million per year.' },
+  3: { t: 'Minor',       d: 'Often felt; rarely causes damage. ~130,000 per year globally.' },
+  4: { t: 'Light',       d: 'Noticeable shaking, minor damage possible. ~13,000 per year.' },
+  5: { t: 'Moderate',    d: 'Felt by everyone. Slight damage to poorly built structures. ~1,319 per year.' },
+  6: { t: 'Strong',      d: 'Damage to well-built structures in populated areas. ~134 per year.' },
+  7: { t: 'Major',       d: 'Serious damage over larger areas. ~15 per year.' },
+  8: { t: 'Great',       d: 'Severe damage in areas hundreds of kilometers across. ~1 per year.' },
+  9: { t: 'Catastrophic',d: 'Near-total destruction. Affects very large regions. Once per ~10–50 years.' },
+};
+function ensureMagTicks() {
+  const ticks = document.getElementById('magTicks');
+  if (ticks.children.length) return;
+  for (let i = 2; i <= 9; i++) {
+    const b = document.createElement('div');
+    b.className = 'tick' + (i === 5 ? ' active' : '');
+    b.textContent = 'M' + i;
+    b.addEventListener('click', () => setMag(i));
+    b.addEventListener('mouseenter', () => setMag(i));
+    ticks.appendChild(b);
+  }
+}
+function setMag(m) {
+  document.querySelectorAll('#magTicks .tick').forEach((t, i) => t.classList.toggle('active', i === m - 2));
+  const ex = MAG_EXAMPLES[m];
+  const box = document.getElementById('magExample');
+  box.innerHTML = `<div class="m">M ${m}.0</div><div class="t">${ex.t}</div><div class="d">${ex.d}</div>`;
+}
+
+/* ---- Tectonics plate click (fly to) ---------------------------------- */
+document.querySelectorAll('.plate-row').forEach(r => {
+  r.addEventListener('click', () => {
+    const p = r.dataset.plate;
+    if (globe && globe.flyTo) globe.flyTo(p);
+  });
+});
+
+/* ---- P/S wave animation canvas --------------------------------------- */
+let psAnim = null;
+function startPSAnimation() {
+  const c = document.getElementById('psCanvas');
+  if (!c) return;
+  if (psAnim) return; // already running
+  const dpr = window.devicePixelRatio || 1;
+  function sz() {
+    const w = c.clientWidth, h = c.clientHeight;
+    c.width = w*dpr; c.height = h*dpr;
+  }
+  sz();
+  const ctx = c.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const start = performance.now();
+  psAnim = requestAnimationFrame(function loop(now) {
+    const w = c.clientWidth, h = c.clientHeight;
+    ctx.clearRect(0,0,w,h);
+
+    // faint grid
+    ctx.strokeStyle = 'rgba(120,200,255,0.06)';
+    for (let x=0; x<w; x+=w/12) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(0,h/2); ctx.lineTo(w,h/2); ctx.strokeStyle='rgba(120,200,255,0.08)'; ctx.stroke();
+
+    // Earthquake source (pulsing)
+    const sx = 28, sy = h/2;
+    const tt = ((now - start) % 4000) / 4000;
+    const pulse = 4 + Math.sin(tt * Math.PI * 2 * 3) * 2;
+    ctx.fillStyle = 'rgba(251,191,36,' + (0.4 + 0.3*Math.sin(tt*Math.PI*6)) + ')';
+    ctx.beginPath(); ctx.arc(sx, sy, pulse+6, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath(); ctx.arc(sx, sy, 3.5, 0, Math.PI*2); ctx.fill();
+
+    // P wave (faster, arrives first) - compressional -> band of dots moving right
+    const pV = (w - sx - 40) * 1.2;  // pixel/sec
+    const sV = pV * 0.58;
+    const t = ((now - start) % 4000) / 1000; // loop every 4s
+    const pFront = Math.min(sx + pV * t, w - 20);
+    const sFront = Math.min(sx + sV * t, w - 20);
+
+    // Draw P-wave compressional band
+    ctx.strokeStyle = 'rgba(34,211,238,0.25)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pFront, 6); ctx.lineTo(pFront, h-6); ctx.stroke();
+
+    // particles along path
+    for (let i = 0; i < 30; i++) {
+      const x = sx + (pFront - sx) * (i/30);
+      if (x > pFront) break;
+      const density = 1 - (i/30);
+      const ox = Math.sin((now/160 + i*0.8)) * 2.5 * density;  // longitudinal oscillation
+      const alpha = 0.2 + 0.6 * density;
+      ctx.fillStyle = `rgba(34,211,238,${alpha})`;
+      ctx.beginPath(); ctx.arc(x + ox, h/2, 1.5 + density, 0, Math.PI*2); ctx.fill();
+    }
+
+    // S-wave shear band
+    ctx.strokeStyle = 'rgba(255,140,66,0.25)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(sFront, 6); ctx.lineTo(sFront, h-6); ctx.stroke();
+
+    // S-wave as sine — perpendicular displacement
+    ctx.strokeStyle = '#ff8c42'; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let x = sx; x < sFront; x += 1.5) {
+      const phase = (x - sx) * 0.15 - (now / 220);
+      const amp = 16 * Math.max(0, 1 - (sFront - x)/(sFront - sx + 1));
+      const y = h/2 + Math.sin(phase) * amp * (1 - (sFront - x)/(w-sx)*0.3);
+      if (x === sx) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Arrival markers (right edge)
+    if (pFront > w - 30) {
+      ctx.fillStyle = '#22d3ee'; ctx.font = '600 10px JetBrains Mono, monospace'; ctx.textAlign = 'right';
+      ctx.fillText('P ✓', w - 6, 14);
+    }
+    if (sFront > w - 30) {
+      ctx.fillStyle = '#ff8c42'; ctx.font = '600 10px JetBrains Mono, monospace'; ctx.textAlign = 'right';
+      ctx.fillText('S ✓', w - 6, 26);
+    }
+
+    ctx.fillStyle = 'rgba(165,179,204,0.6)';
+    ctx.font = '9px JetBrains Mono, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('EPICENTER', sx-12, sy+22);
+
+    psAnim = requestAnimationFrame(loop);
+  });
+}
+function stopPSAnimation() {
+  if (psAnim) { cancelAnimationFrame(psAnim); psAnim = null; }
+}
+
+/* ======================================================================
+   MODE toggle
+   ====================================================================== */
+const modeToggle = document.getElementById('modeToggle');
+const modeIndicator = document.getElementById('modeIndicator');
+
+function updateModeIndicator() {
+  const active = modeToggle.querySelector('button.active');
+  if (!active) return;
+  const r = active.getBoundingClientRect();
+  const pr = modeToggle.getBoundingClientRect();
+  modeIndicator.style.left = (r.left - pr.left) + 'px';
+  modeIndicator.style.width = r.width + 'px';
+}
+
+function setMode(mode) {
+  MODE = mode;
+  app.dataset.mode = mode;
+  modeToggle.dataset.mode = mode;
+  modeToggle.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  updateModeIndicator();
+  if (globe && globe.setMode) globe.setMode(mode);
+  document.querySelector('.legend-tect').style.display = mode === 'discovery' ? 'flex' : 'none';
+  if (mode === 'discovery') openDiscovery(currentCard || 'tectonics');
+  // Keep charts styling in sync
+  renderCharts();
+}
+modeToggle.querySelectorAll('button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+window.addEventListener('resize', updateModeIndicator);
+
+/* ======================================================================
+   3D EARTH
+   ====================================================================== */
+
+function initGlobe() {
+  const canvas = document.getElementById('globeCanvas');
+  const parent = canvas.parentElement;
+
+  const scene = new THREE.Scene();
+
+  // --- starfield ---
+  const starsGeo = new THREE.BufferGeometry();
+  const starCount = 2200;
+  const starPos = new Float32Array(starCount * 3);
+  const starCol = new Float32Array(starCount * 3);
+  for (let i = 0; i < starCount; i++) {
+    const r = 90 + Math.random() * 40;
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2*Math.random() - 1);
+    starPos[i*3]   = r * Math.sin(phi) * Math.cos(theta);
+    starPos[i*3+1] = r * Math.sin(phi) * Math.sin(theta);
+    starPos[i*3+2] = r * Math.cos(phi);
+    const c = 0.5 + Math.random() * 0.5;
+    // subtle color variation
+    starCol[i*3]   = c * (0.8 + Math.random()*0.2);
+    starCol[i*3+1] = c * (0.85 + Math.random()*0.15);
+    starCol[i*3+2] = c;
+  }
+  starsGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+  starsGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
+  const starsMat = new THREE.PointsMaterial({ size: 0.35, vertexColors: true, transparent: true, opacity: 0.9, sizeAttenuation: true });
+  scene.add(new THREE.Points(starsGeo, starsMat));
+
+  // --- camera & renderer ---
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 2000);
+  camera.position.set(0, 0.4, 16);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.setClearColor(0x000000, 0);
+
+  // --- lights ---
+  const sun = new THREE.DirectionalLight(0xffffff, 1.2);
+  sun.position.set(-5, 2, 5);
+  scene.add(sun);
+  scene.add(new THREE.AmbientLight(0x223355, 0.45));
+
+  const EARTH_R = 5;
+
+  // --- pivot world that stations/events will ride with ---
+  const world = new THREE.Group();
+  scene.add(world);
+
+  /* ------------------------------------------------------------------
+     Earth — load textures; fall back to procedural if CDN fails
+  ------------------------------------------------------------------ */
+
+  // PROCEDURAL fallback material (our original shader)
+  function makeProceduralEarthMat() {
+    return new THREE.ShaderMaterial({
+      uniforms: { uTime: { value: 0 } },
+      vertexShader: `
+        varying vec3 vNormal; varying vec3 vPos; varying vec3 vWorldNormal;
+        void main() {
+          vNormal = normal; vPos = position;
+          vWorldNormal = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: `
+        varying vec3 vNormal; varying vec3 vPos; varying vec3 vWorldNormal;
+        vec4 permute(vec4 x){return mod(((x*34.0)+1.0)*x, 289.0);}
+        vec4 taylorInvSqrt(vec4 r){return 1.79284291400159 - 0.85373472095314 * r;}
+        float snoise(vec3 v){
+          const vec2 C = vec2(1.0/6.0, 1.0/3.0);
+          const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+          vec3 i  = floor(v + dot(v, C.yyy));
+          vec3 x0 = v - i + dot(i, C.xxx);
+          vec3 g = step(x0.yzx, x0.xyz);
+          vec3 l = 1.0 - g;
+          vec3 i1 = min(g.xyz, l.zxy); vec3 i2 = max(g.xyz, l.zxy);
+          vec3 x1 = x0 - i1 + C.xxx; vec3 x2 = x0 - i2 + C.yyy; vec3 x3 = x0 - D.yyy;
+          i = mod(i, 289.0);
+          vec4 p = permute( permute( permute(i.z + vec4(0.0,i1.z,i2.z,1.0)) + i.y + vec4(0.0,i1.y,i2.y,1.0)) + i.x + vec4(0.0,i1.x,i2.x,1.0));
+          float n_ = 1.0/7.0; vec3 ns = n_ * D.wyz - D.xzx;
+          vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
+          vec4 x_ = floor(j * ns.z); vec4 y_ = floor(j - 7.0 * x_);
+          vec4 x = x_ * ns.x + ns.yyyy; vec4 y = y_ * ns.x + ns.yyyy;
+          vec4 h = 1.0 - abs(x) - abs(y);
+          vec4 b0 = vec4(x.xy, y.xy); vec4 b1 = vec4(x.zw, y.zw);
+          vec4 s0 = floor(b0)*2.0 + 1.0; vec4 s1 = floor(b1)*2.0 + 1.0;
+          vec4 sh = -step(h, vec4(0.0));
+          vec4 a0 = b0.xzyw + s0.xzyw*sh.xxyy; vec4 a1 = b1.xzyw + s1.xzyw*sh.zzww;
+          vec3 p0=vec3(a0.xy,h.x); vec3 p1=vec3(a0.zw,h.y); vec3 p2=vec3(a1.xy,h.z); vec3 p3=vec3(a1.zw,h.w);
+          vec4 norm = taylorInvSqrt(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));
+          p0*=norm.x; p1*=norm.y; p2*=norm.z; p3*=norm.w;
+          vec4 m = max(0.6 - vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)), 0.0);
+          m = m*m; return 42.0 * dot(m*m, vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));
+        }
+        float fbm(vec3 p){ float v=0., a=0.5; for (int i=0;i<5;i++){ v += a*snoise(p); p*=2.0; a*=0.5;} return v;}
+        void main() {
+          vec3 n = normalize(vNormal); vec3 wN = normalize(vWorldNormal);
+          float elev = fbm(vPos * 0.28);
+          float mask = smoothstep(0.0, 0.12, elev - 0.05);
+          vec3 ocean = mix(vec3(0.02,0.05,0.12), vec3(0.04,0.15,0.32), 0.5 + 0.5*vPos.y/5.0);
+          vec3 land = mix(vec3(0.08,0.18,0.32), vec3(0.18,0.35,0.45), 0.5+0.5*elev);
+          vec3 col = mix(ocean, land, mask);
+          float coast = smoothstep(0.04, 0.0, abs(elev - 0.05));
+          col += vec3(0.25,0.9,1.0) * coast * 0.08;
+          vec3 viewDir = normalize(cameraPosition - (modelMatrix*vec4(vPos,1.)).xyz);
+          float fres = 1.0 - max(0.0, dot(wN, viewDir));
+          col += vec3(0.13,0.55,0.85) * pow(fres, 2.3) * 0.9;
+          col *= 0.35 + 0.75 * clamp(dot(wN, viewDir), 0.0, 1.0);
+          gl_FragColor = vec4(col, 1.0);
+        }`,
+    });
+  }
+
+  const earthGeo = new THREE.SphereGeometry(EARTH_R, 96, 96);
+  let earth = new THREE.Mesh(earthGeo, makeProceduralEarthMat());
+  world.add(earth);
+
+  // Clouds sphere (added after textures load)
+  let clouds = null;
+
+  // --- atmosphere glow ---
+  const atmGeo = new THREE.SphereGeometry(EARTH_R * 1.085, 64, 64);
+  const atmMat = new THREE.ShaderMaterial({
+    transparent: true, side: THREE.BackSide, depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexShader: `varying vec3 vN; void main(){ vN = normalize(mat3(modelMatrix)*normal); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+    fragmentShader: `
+      varying vec3 vN;
+      void main() {
+        vec3 viewDir = normalize(cameraPosition);
+        float intensity = pow(0.72 - dot(vN, viewDir), 2.4);
+        vec3 col = mix(vec3(0.10,0.45,0.82), vec3(0.45,0.85,1.0), intensity);
+        gl_FragColor = vec4(col, intensity * 0.65);
+      }`,
+  });
+  const atmosphere = new THREE.Mesh(atmGeo, atmMat);
+  world.add(atmosphere);
+
+  // Groups for markers (all ride with world rotation)
+  const markersGroup = new THREE.Group(); world.add(markersGroup);
+  const eventsGroup = new THREE.Group(); world.add(eventsGroup);
+  const pulsesGroup = new THREE.Group(); world.add(pulsesGroup);
+  const tectonicsGroup = new THREE.Group(); world.add(tectonicsGroup);
+
+  /* ---- Texture loading (deferred to allow dashboard to paint) ------- */
+  function loadRealEarth() {
+    const loader = new THREE.TextureLoader();
+    loader.setCrossOrigin('anonymous');
+    const TB = 'https://threejs.org/examples/textures/planets/';
+    const fallbackTB = 'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/textures/planets/';
+
+    function load(name) {
+      return new Promise((resolve) => {
+        loader.load(TB + name, tex => resolve(tex), undefined, () => {
+          // fallback CDN
+          loader.load(fallbackTB + name, tex => resolve(tex), undefined, () => resolve(null));
+        });
+      });
+    }
+
+    document.getElementById('loaderStage').textContent = 'fetching Earth textures…';
+
+    Promise.all([
+      load('earth_atmos_2048.jpg'),
+      load('earth_specular_2048.jpg'),
+      load('earth_normal_2048.jpg'),
+      load('earth_lights_2048.png'),
+      load('earth_clouds_1024.png'),
+    ]).then(([diffuse, specular, normal, lights, cloudTex]) => {
+      if (!diffuse) {
+        // keep procedural
+        document.getElementById('loaderStage').textContent = 'using procedural Earth';
+        return;
+      }
+      const phong = new THREE.MeshPhongMaterial({
+        map: diffuse,
+        specularMap: specular || null,
+        normalMap: normal || null,
+        normalScale: new THREE.Vector2(0.8, 0.8),
+        emissiveMap: lights || null,
+        emissive: new THREE.Color(0xffcc66),
+        emissiveIntensity: lights ? 0.85 : 0,
+        specular: new THREE.Color(0x2b6bb3),
+        shininess: 14,
+      });
+      // Swap material
+      earth.material.dispose();
+      earth.material = phong;
+
+      // Add clouds layer
+      if (cloudTex) {
+        const cloudGeo = new THREE.SphereGeometry(EARTH_R * 1.015, 72, 72);
+        const cloudMat = new THREE.MeshPhongMaterial({
+          map: cloudTex, transparent: true, opacity: 0.38,
+          depthWrite: false,
+        });
+        clouds = new THREE.Mesh(cloudGeo, cloudMat);
+        world.add(clouds);
+      }
+      document.getElementById('loaderStage').textContent = 'ready';
+    });
+  }
+
+  // Kick off texture load a tick after first paint
+  setTimeout(loadRealEarth, 50);
+
+  // ---- lat/lon -> xyz ------------------------------------------------
+  function latLonToXYZ(lat, lon, r) {
+    const phi = (90 - lat) * Math.PI / 180;
+    const theta = (lon + 180) * Math.PI / 180;
+    return new THREE.Vector3(
+      -r * Math.sin(phi) * Math.cos(theta),
+       r * Math.cos(phi),
+       r * Math.sin(phi) * Math.sin(theta)
+    );
+  }
+
+  // Shared marker textures
+  function makeDotTexture(color1, color2) {
+    const sz = 64;
+    const c = document.createElement('canvas'); c.width = c.height = sz;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(sz/2, sz/2, 0, sz/2, sz/2, sz/2);
+    g.addColorStop(0, color1); g.addColorStop(0.3, color2); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(0,0,sz,sz);
+    return new THREE.CanvasTexture(c);
+  }
+  const stationTex = makeDotTexture('rgba(34,211,238,1)', 'rgba(34,211,238,0.3)');
+  const eventMidTex = makeDotTexture('rgba(255,140,66,1)', 'rgba(255,140,66,0.3)');
+  const eventBigTex = makeDotTexture('rgba(255,77,109,1)', 'rgba(255,77,109,0.25)');
+
+  const stationSprites = new Map();
+
+  function placeStations(list) {
+    while (markersGroup.children.length) markersGroup.remove(markersGroup.children[0]);
+    stationSprites.clear();
+    list.forEach(s => {
+      const pos = latLonToXYZ(s.lat, s.lon, EARTH_R * 1.015);
+      const mat = new THREE.SpriteMaterial({ map: stationTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+      const spr = new THREE.Sprite(mat);
+      spr.position.copy(pos);
+      const scale = 0.18 + Math.min(0.22, Math.log(s.events + 1) * 0.06);
+      spr.scale.set(scale, scale, scale);
+      spr.userData = { type: 'station', data: s, baseScale: scale };
+      markersGroup.add(spr);
+      stationSprites.set(s.id, spr);
+    });
+  }
+  function placeEvents(list) {
+    while (eventsGroup.children.length) eventsGroup.remove(eventsGroup.children[0]);
+    list.forEach(e => {
+      const pos = latLonToXYZ(e.lat, e.lon, EARTH_R * 1.011);
+      const big = e.mag >= 5;
+      const mat = new THREE.SpriteMaterial({ map: big ? eventBigTex : eventMidTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+      const spr = new THREE.Sprite(mat);
+      spr.position.copy(pos);
+      const scale = 0.10 + (e.mag - 2.5) * 0.06;
+      spr.scale.set(scale, scale, scale);
+      spr.userData = { type: 'event', data: e };
+      eventsGroup.add(spr);
+    });
+  }
+
+  /* ---- Tectonic plate boundaries (Discovery Mode overlay) ---------- */
+  const TECTONIC_PLATES = {
+    'ring-of-fire-west': {
+      lookAt: { lat: 15, lon: 135 },
+      coords: [
+        [60,160],[55,162],[50,158],[45,152],[42,143],[38,142],[35,139],[33,137],[28,130],[25,125],[20,122],[15,120],
+        [12,124],[8,126],[4,127],[0,130],[-4,131],[-8,128],[-10,124],[-8,118],[-6,112],[-9,110],[-10,108],[-8,104]
+      ]
+    },
+    'ring-of-fire-east': {
+      lookAt: { lat: 5, lon: -100 },
+      coords: [
+        [61,-148],[58,-140],[55,-132],[52,-127],[48,-125],[42,-124],[37,-122],[34,-120],[30,-115],[24,-109],[20,-105],
+        [15,-97],[12,-90],[8,-84],[4,-79],[-2,-80],[-10,-78],[-16,-75],[-22,-71],[-28,-71],[-34,-72],[-40,-73],[-48,-74],[-52,-75]
+      ]
+    },
+    'mid-atlantic': {
+      lookAt: { lat: 15, lon: -30 },
+      coords: [
+        [66,-22],[62,-27],[55,-33],[48,-30],[42,-28],[35,-36],[28,-44],[20,-45],[12,-42],[5,-34],[0,-25],[-10,-17],[-20,-12],[-35,-10],[-45,-12],[-55,-5]
+      ]
+    },
+    'himalayan': {
+      lookAt: { lat: 30, lon: 85 },
+      coords: [[36,72],[35,76],[34,80],[32,84],[30,86],[29,90],[27,93],[26,96],[23,95]]
+    },
+    'san-andreas': {
+      lookAt: { lat: 37, lon: -122 },
+      coords: [[40,-124],[38,-123],[36,-121],[34.5,-120],[33,-117.5],[32,-116]]
+    },
+    'east-african': {
+      lookAt: { lat: 0, lon: 37 },
+      coords: [[18,40],[15,41],[11,42],[8,40],[4,38],[0,36],[-4,35],[-8,34],[-12,34],[-18,34],[-25,33]]
+    },
+  };
+
+  function buildTectonics() {
+    while (tectonicsGroup.children.length) tectonicsGroup.remove(tectonicsGroup.children[0]);
+    const mat = new THREE.LineBasicMaterial({
+      color: 0xfbbf24, transparent: true, opacity: 0.9, linewidth: 1,
+    });
+    Object.values(TECTONIC_PLATES).forEach(plate => {
+      // sample interpolated points to create smooth arcs
+      const pts = [];
+      const coords = plate.coords;
+      for (let i = 0; i < coords.length - 1; i++) {
+        const a = coords[i], b = coords[i+1];
+        const steps = 18;
+        for (let s = 0; s <= steps; s++) {
+          const t = s / steps;
+          const lat = a[0] + (b[0] - a[0]) * t;
+          const lon = a[1] + (b[1] - a[1]) * t;
+          pts.push(latLonToXYZ(lat, lon, EARTH_R * 1.017));
+        }
+      }
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const line = new THREE.Line(geo, mat);
+      tectonicsGroup.add(line);
+
+      // glow layer (thicker behind)
+      const glowMat = new THREE.LineBasicMaterial({ color: 0xff8c42, transparent: true, opacity: 0.35 });
+      const glowLine = new THREE.Line(geo.clone(), glowMat);
+      // scale slightly out so it shows
+      glowLine.scale.set(1.003, 1.003, 1.003);
+      tectonicsGroup.add(glowLine);
+    });
+    tectonicsGroup.visible = false; // hidden until Discovery Mode
+  }
+  buildTectonics();
+
+  /* ---- Pulse rings ----------------------------------------------------- */
+  const pulseList = [];
+  function spawnPulse(lat, lon, color='#ff8c42', size=0.6) {
+    const pos = latLonToXYZ(lat, lon, EARTH_R * 1.005);
+    const ringGeo = new THREE.RingGeometry(0.06, 0.085, 40);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(color),
+      transparent: true, opacity: 0.85,
+      side: THREE.DoubleSide, depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.position.copy(pos);
+    ring.lookAt(pos.clone().multiplyScalar(2));
+    pulsesGroup.add(ring);
+    pulseList.push({ mesh: ring, t0: performance.now(), maxSize: size });
+  }
+
+  /* ---- Interaction ----------------------------------------------------- */
+  let rot = { x: 0.3, y: -1.4 };
+  let cur = { x: 0.3, y: -1.4 };
+  let autoSpin = true;
+  let drag = null;
+  let camDist = 14;
+  let camDistTarget = 14;
+  let flyTarget = null;
+
+  canvas.addEventListener('mousedown', (e) => {
+    drag = { x: e.clientX, y: e.clientY, rx: rot.x, ry: rot.y };
+    autoSpin = false;
+    flyTarget = null;
+  });
+  window.addEventListener('mousemove', (e) => {
+    handleHover(e);
+    if (!drag) return;
+    const dx = e.clientX - drag.x; const dy = e.clientY - drag.y;
+    rot.y = drag.ry + dx * 0.005;
+    rot.x = Math.max(-1.2, Math.min(1.2, drag.rx + dy * 0.005));
+  });
+  window.addEventListener('mouseup', () => { drag = null; });
+  canvas.addEventListener('mouseleave', () => hideTooltip());
+
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    camDistTarget += e.deltaY * 0.01;
+    camDistTarget = Math.max(8, Math.min(22, camDistTarget));
+  }, { passive: false });
+
+  // Warning Time Calculator — double-click globe after a prediction
+  canvas.addEventListener('dblclick', (e) => {
+    if (!window.activePrediction) return;
+    const rect = canvas.getBoundingClientRect();
+    mouse.set(
+      ((e.clientX - rect.left) / rect.width)  * 2 - 1,
+      -(((e.clientY - rect.top)  / rect.height) * 2 - 1)
+    );
+    raycaster.setFromCamera(mouse, camera);
+    const hits = raycaster.intersectObject(earth, false);
+    if (!hits.length) return;
+    const hit = hits[0].point;
+    const hitLat = 90 - (Math.acos(Math.max(-1, Math.min(1, hit.y / EARTH_R))) * 180 / Math.PI);
+    const hitLon = (Math.atan2(hit.z, -hit.x) * 180 / Math.PI) - 180;
+    const pred = window.activePrediction;
+    const R = 6371, toR = d => d * Math.PI / 180;
+    const dLat = toR(hitLat - pred.lat), dLon = toR(hitLon - pred.lon);
+    const a = Math.sin(dLat/2)**2 + Math.cos(toR(pred.lat))*Math.cos(toR(hitLat))*Math.sin(dLon/2)**2;
+    const distKm = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    const pSec = Math.round(distKm / 6), sSec = Math.round(distKm / 3.5);
+    const warnSec = Math.max(0, sSec - pSec);
+    tooltip.innerHTML = `
+      <h4>⏱ Warning Time</h4>
+      <div class="row"><span class="k">Distance</span><span class="v">${Math.round(distKm)} km</span></div>
+      <div class="row"><span class="k">P-wave arrives</span><span class="v">${pSec}s</span></div>
+      <div class="row"><span class="k">S-wave arrives</span><span class="v">${sSec}s</span></div>
+      <div class="row"><span class="k" style="color:var(--accent-green)">Warning window</span><span class="v" style="color:var(--accent-green)">${warnSec}s</span></div>`;
+    const pr = parent.getBoundingClientRect();
+    tooltip.style.left = (e.clientX - pr.left + 12) + 'px';
+    tooltip.style.top  = (e.clientY - pr.top  + 12) + 'px';
+    tooltip.classList.add('visible');
+    setTimeout(() => tooltip.classList.remove('visible'), 6000);
+  });
+
+  // touch
+  let touchDrag = null;
+  canvas.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 1) { touchDrag = { x: e.touches[0].clientX, y: e.touches[0].clientY, rx: rot.x, ry: rot.y }; autoSpin = false; }
+  }, { passive: true });
+  canvas.addEventListener('touchmove', (e) => {
+    if (!touchDrag || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - touchDrag.x; const dy = e.touches[0].clientY - touchDrag.y;
+    rot.y = touchDrag.ry + dx * 0.005;
+    rot.x = Math.max(-1.2, Math.min(1.2, touchDrag.rx + dy * 0.005));
+  }, { passive: true });
+  canvas.addEventListener('touchend', () => { touchDrag = null; });
+
+  // --- hover / click on station or event ---
+  const raycaster = new THREE.Raycaster();
+  raycaster.params.Sprite = {};
+  const mouse = new THREE.Vector2();
+  const tooltip = document.getElementById('tooltip');
+
+  function hideTooltip() { tooltip.classList.remove('visible'); }
+
+  function handleHover(e) {
+    const rect = canvas.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    const y = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+    mouse.set(x, y);
+    raycaster.setFromCamera(mouse, camera);
+    const targets = markersGroup.children.concat(eventsGroup.children);
+    const hits = raycaster.intersectObjects(targets, false);
+    if (hits.length) {
+      const h = hits[0].object;
+      showTooltip(h, e.clientX, e.clientY);
+      canvas.style.cursor = 'pointer';
+      if (h.userData.type === 'station') {
+        const s = h.userData.data;
+        if (!currentStation || currentStation.id !== s.id) {
+          currentStation = s;
+          renderStationCard(s);
+          // Gently open the discovery panel to station card on hover
+          if (MODE === 'prediction' && !discoveryOpen) {
+            openDiscovery('station');
+          } else {
+            switchCard('station');
+          }
+        }
+      }
+    } else {
+      hideTooltip();
+      canvas.style.cursor = 'grab';
+    }
+  }
+
+  function showTooltip(obj, cx, cy) {
+    const d = obj.userData.data;
+    const rect = parent.getBoundingClientRect();
+    tooltip.style.left = (cx - rect.left + 12) + 'px';
+    tooltip.style.top = (cy - rect.top + 12) + 'px';
+    if (obj.userData.type === 'station') {
+      tooltip.innerHTML = `
+        <h4>${d.id}</h4>
+        <div class="row"><span class="k">Region</span><span class="v">${d.region}</span></div>
+        <div class="row"><span class="k">Lat / Lon</span><span class="v">${d.lat.toFixed(2)}, ${d.lon.toFixed(2)}</span></div>
+        <div class="row"><span class="k">Elevation</span><span class="v">${d.elev.toLocaleString()} m</span></div>
+        <div class="row"><span class="k">Events recorded</span><span class="v" style="color:var(--accent-cyan)">${d.events.toLocaleString()}</span></div>
+        <div class="row"><span class="k">Avg · Max magnitude</span><span class="v">${d.avgMag} · <span style="color:var(--accent-orange)">${d.maxMag}</span></span></div>
+        <div class="row"><span class="k">Avg SNR</span><span class="v">${d.avgSnr} dB</span></div>`;
+    } else {
+      tooltip.innerHTML = `
+        <h4>Event · M${d.mag.toFixed(1)} ${d.magType.toUpperCase()}</h4>
+        <div class="row"><span class="k">Lat / Lon</span><span class="v">${d.lat.toFixed(2)}, ${d.lon.toFixed(2)}</span></div>
+        <div class="row"><span class="k">Depth</span><span class="v">${d.depth} km</span></div>
+        <div class="row"><span class="k">Distance to station</span><span class="v">${d.distance} km</span></div>
+        <div class="row"><span class="k">Origin time</span><span class="v">${(d.time||'').slice(0,16)}</span></div>
+        <div class="row"><span class="k">SNR</span><span class="v">${d.snr} dB</span></div>`;
+    }
+    tooltip.classList.add('visible');
+  }
+
+  function pulseStation(id) {
+    const s = DATA.stations.find(x => x.id === id);
+    if (!s) return;
+    spawnPulse(s.lat, s.lon, '#22d3ee', 0.9);
+    setTimeout(() => {
+      const nearby = DATA.events.find(e => Math.abs(e.lat - s.lat) < 5 && Math.abs(e.lon - s.lon) < 5);
+      if (nearby) spawnPulse(nearby.lat, nearby.lon, '#ff8c42', 0.8);
+    }, 400);
+  }
+
+  function schedulePulse() {
+    const list = filteredEvents.length ? filteredEvents : DATA.events;
+    if (list.length) {
+      const e = list[Math.floor(Math.random() * list.length)];
+      const color = e.mag >= 5 ? '#ff4d6d' : '#ff8c42';
+      spawnPulse(e.lat, e.lon, color, 0.5 + (e.mag - 2.5) * 0.15);
+    }
+    setTimeout(schedulePulse, 1800 + Math.random() * 1400);
+  }
+  setTimeout(schedulePulse, 800);
+
+  function flyTo(plateKey) {
+    let key = plateKey;
+    if (key === 'ring-of-fire') key = 'ring-of-fire-east';
+    let lat, lon;
+    if      (key === 'valdivia')   { lat = -38.14; lon = -73.41; }
+    else if (key === 'alaska1964') { lat =  60.9;  lon = -147.34; }
+    else if (key === 'tohoku')     { lat =  38.32; lon =  142.37; }
+    else if (key === 'sumatra')    { lat =   3.3;  lon =   95.98; }
+    else {
+      const plate = TECTONIC_PLATES[key];
+      if (!plate) return;
+      lat = plate.lookAt.lat; lon = plate.lookAt.lon;
+    }
+    const theta = (lon + 180) * Math.PI / 180;
+    flyTarget = { rx: lat * Math.PI / 180, ry: (Math.PI/2) - theta, t0: performance.now() };
+    autoSpin = false;
+  }
+
+  /* ---- Historical earthquake pin with magnitude-scaled ripples --------- */
+  const HIST_LOCATIONS = {
+    'valdivia':   { lat: -38.14, lon: -73.41 },
+    'alaska1964': { lat:  60.9,  lon: -147.34 },
+    'tohoku':     { lat:  38.32, lon:  142.37 },
+    'sumatra':    { lat:   3.3,  lon:   95.98 },
+  };
+
+  function flyToHistorical(key, mag) {
+    const loc = HIST_LOCATIONS[key];
+    if (!loc) return;
+    flyTo(key);
+    // Ripple size scales with magnitude — larger quake → wider rings
+    // M9.0 → ~1.4, M9.5 → ~1.65, proportionate differences are visible
+    const baseSize = Math.max(0.8, (mag - 7) * 0.45 + 0.5);
+    const numWaves = 6;
+    const interval = 550; // ms between each successive ring
+    for (let i = 0; i < numWaves; i++) {
+      setTimeout(() => {
+        // Each successive ring is slightly smaller so the ripple "decays"
+        spawnPulse(loc.lat, loc.lon, '#ff4d6d', baseSize * (1 - i * 0.07));
+      }, i * interval);
+    }
+  }
+
+  /* ---- resize ---------------------------------------------------------- */
+  function resize() {
+    const w = parent.clientWidth, h = parent.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w/h;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', () => { resize(); renderCharts(); });
+  resize();
+
+  /* ---- mode change ----------------------------------------------------- */
+  function setModeGlobe(m) {
+    tectonicsGroup.visible = (m === 'discovery');
+  }
+
+  /* ---- animation loop -------------------------------------------------- */
+  const clock = new THREE.Clock();
+  function animate() {
+    const dt = clock.getDelta();
+    const t = clock.getElapsedTime();
+
+    if (flyTarget) {
+      // ease toward target
+      const elapsed = (performance.now() - flyTarget.t0) / 1000;
+      const ease = 1 - Math.exp(-elapsed * 2.2);
+      rot.x = rot.x + (flyTarget.rx - rot.x) * 0.05;
+      rot.y = rot.y + (flyTarget.ry - rot.y) * 0.05;
+      camDistTarget = 11 + Math.exp(-elapsed*2) * 3;
+      if (elapsed > 3.5) { flyTarget = null; }
+    } else if (autoSpin) {
+      rot.y += dt * 0.04;
+    }
+
+    cur.x += (rot.x - cur.x) * 0.12;
+    cur.y += (rot.y - cur.y) * 0.12;
+    world.rotation.x = cur.x;
+    world.rotation.y = cur.y;
+
+    camDist += (camDistTarget - camDist) * 0.12;
+    camera.position.z = camDist;
+
+    if (earth.material.uniforms && earth.material.uniforms.uTime) {
+      earth.material.uniforms.uTime.value = t;
+    }
+    if (clouds) clouds.rotation.y = t * 0.008;
+
+    // marker twinkle
+    markersGroup.children.forEach((spr, i) => {
+      const base = spr.userData.baseScale;
+      const phase = (t * 1.4 + i * 0.17) % (Math.PI * 2);
+      const s = base * (1 + 0.08 * Math.sin(phase));
+      spr.scale.set(s, s, s);
+    });
+
+    // pulses
+    const now = performance.now();
+    for (let i = pulseList.length - 1; i >= 0; i--) {
+      const p = pulseList[i];
+      const t01 = (now - p.t0) / 1600;
+      if (t01 >= 1) {
+        pulsesGroup.remove(p.mesh);
+        p.mesh.geometry.dispose();
+        p.mesh.material.dispose();
+        pulseList.splice(i, 1);
+      } else {
+        const s = 0.3 + t01 * (8 + p.maxSize * 14);
+        p.mesh.scale.set(s, s, s);
+        p.mesh.material.opacity = 0.85 * (1 - t01);
+      }
+    }
+
+    // Tectonics subtle flicker
+    if (tectonicsGroup.visible) {
+      tectonicsGroup.children.forEach((ln, i) => {
+        if (ln.material) {
+          const baseOp = i % 2 === 0 ? 0.9 : 0.35;
+          ln.material.opacity = baseOp * (0.7 + 0.3 * Math.sin(t * 2 + i * 0.3));
+        }
+      });
+    }
+
+    renderer.render(scene, camera);
+    requestAnimationFrame(animate);
+  }
+
+  placeStations(DATA.stations);
+  placeEvents(DATA.events);
+  animate();
+
+  return {
+    updateMarkers(stations, events) { placeStations(stations); placeEvents(events); },
+    pulseStation,
+    setMode: setModeGlobe,
+    flyTo,
+    flyToHistorical,
+  };
+}
+
+/* ---------- Live Feed ------------------------------------------------- */
+async function fetchLiveFeed() {
+  try {
+    const r = await fetch(API_BASE + '/api/live-feed', { signal: AbortSignal.timeout(4000) });
+    if (!r.ok) throw new Error('feed ' + r.status);
+    const j = await r.json();
+    // Backend returns processed events (not raw GeoJSON features)
+    const events = j.events || [];
+    const statusEl = document.getElementById('liveFeedStatus');
+    const pill = document.getElementById('liveFeedPill');
+    if (statusEl) statusEl.textContent = `Real-time USGS: ${events.length} events (24h)`;
+    if (pill) pill.classList.remove('mute');
+    const live = events.map(e => ({
+      lat: e.lat, lon: e.lon,
+      depth: e.depth_km || 0,
+      mag: e.usgs_magnitude || 3.0,
+      magType: 'mw',
+      time: new Date(e.time_ms || 0).toISOString().slice(0, 16),
+      distance: e.station_dist_km || 100,
+      snr: e.waveform_snr || 30
+    })).filter(e => e.mag >= 2.5);
+    if (live.length && globe && globe.updateMarkers) {
+      DATA.events = [...live, ...DATA.events].slice(0, 300);
+      filteredEvents = DATA.events.slice();
+      globe.updateMarkers(filteredStations, filteredEvents);
+    }
+  } catch(e) {
+    const statusEl = document.getElementById('liveFeedStatus');
+    if (statusEl) statusEl.textContent = 'Real-time feed: offline';
+  }
+  setTimeout(fetchLiveFeed, 60000);
+}
+
+/* ---------- Boot ------------------------------------------------------ */
+window.addEventListener('load', () => {
+  globe = initGlobe();
+  renderCharts();
+  applyFilters();
+  drawWaveform(4.1);
+  updateModeIndicator();
+  ensureMagTicks();
+  checkApiStatus();
+  fetchLiveFeed();
+
+  // Hide loader once first frame is ready
+  setTimeout(() => document.getElementById('loader').classList.add('hidden'), 700);
+});
+
+window.addEventListener('resize', () => {
+  drawWaveform(parseFloat(document.getElementById('predMag').textContent) || 4.1);
+  updateModeIndicator();
+});
+
+</script>
+</body>
+</html>
+

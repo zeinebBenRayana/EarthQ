@@ -1,0 +1,12 @@
+# Needed to re-run notebooks/STEAD_Magnitude_Prediction_Final.ipynb
+# (includes everything the API needs)
+-r requirements.txt
+h5py
+scipy
+matplotlib
+seaborn
+xgboost
+catboost
+shap
+tqdm
+jupyter

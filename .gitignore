@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# Raw STEAD files are huge - download them separately (see data/README.md)
+data/*.hdf5
+data/*.csv
